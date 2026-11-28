@@ -32,7 +32,7 @@ const name = "name" in project ? project.name : undefined;
       </a>
     </figure>
 
-    <a class="visit pixel-button" href={project.url}>{project.linkLabel} -&gt;</a>
+    <a class="visit pixel-button" href={project.url}>{project.linkLabel} <span aria-hidden="true">-&gt;</span></a>
 
     <h2>highlights</h2>
     <ul class="list highlights">{project.highlights.map((line) => <li>{line}</li>)}</ul>
@@ -44,8 +44,8 @@ const name = "name" in project ? project.name : undefined;
   </article>
 
   <nav class="post-nav" aria-label="More projects">
-    <span>{previous && <a href={`/projects/${previous.slug}/`}>&lt;- {previous.title}</a>}</span>
+    <span>{previous && <a href={`/projects/${previous.slug}/`}><span aria-hidden="true">&lt;-</span> {previous.title}</a>}</span>
     <a href="/projects/">all projects</a>
-    <span>{next && <a href={`/projects/${next.slug}/`}>{next.title} -&gt;</a>}</span>
+    <span>{next && <a href={`/projects/${next.slug}/`}>{next.title} <span aria-hidden="true">-&gt;</span></a>}</span>
   </nav>
 </PageShell>

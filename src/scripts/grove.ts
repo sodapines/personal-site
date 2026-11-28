@@ -1550,6 +1550,7 @@ export function startGrove(sections: readonly Section[]) {
     for (const button of menuButtons) button.setAttribute("aria-current", String(button.dataset.open === id));
     history.replaceState(null, "", `#${id}`);
     stopTyping = typeIn(panel.querySelector(".panel-inner")!, firstOpen ? 260 : 120);
+    if (!reducedMotion) panel.setAttribute("aria-busy", "true");
     panelTitle.focus({ preventScroll: true });
 
     // swing around to the thing and lean in
@@ -1637,6 +1638,7 @@ export function startGrove(sections: readonly Section[]) {
     const started = performance.now();
 
     function finish() {
+      panel.removeAttribute("aria-busy");
       cancelAnimationFrame(frame);
       for (const piece of pieces) {
         if (piece.shown.isConnected) piece.shown.replaceWith(piece.node);

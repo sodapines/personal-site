@@ -484,8 +484,7 @@ html.grove-ready .loading {
 }
 
 html.grove-live.panel-open .sound-toggle {
-  opacity: 0;
-  pointer-events: none;
+  visibility: hidden;
 }
 
 /* name tags that float above the six things and follow them around */
@@ -859,6 +858,31 @@ html.grove-live.panel-open .hud-hint {
   margin: auto auto 0;
   padding: 0 0 28px;
   color: var(--muted);
+}
+
+/* 404 */
+.lost {
+  padding-top: 24px;
+}
+
+.lost-pine {
+  display: block;
+  width: 78px;
+  height: auto;
+  margin-bottom: 26px;
+  fill: var(--fg);
+}
+
+.lost-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--pixel);
+  font-size: 14px;
+  text-transform: lowercase;
 }
 
 /* project pages */

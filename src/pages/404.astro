@@ -1,0 +1,47 @@
+---
+import PageShell from "../components/PageShell.astro";
+
+// a little lost pine, drawn in pixels: each string is a row, "#" is a pixel
+const pine = [
+  "......#......",
+  ".....###.....",
+  "....#####....",
+  "......#......",
+  "....#####....",
+  "...#######...",
+  ".....###.....",
+  "...#######...",
+  "..#########..",
+  ".#####.#####.",
+  "......#......",
+  "......#......",
+];
+---
+
+<PageShell title="Not found" description="This page isn't on the island.">
+  <div class="lost">
+    <svg
+      class="lost-pine"
+      viewBox={`0 0 ${pine[0].length} ${pine.length}`}
+      shape-rendering="crispEdges"
+      aria-hidden="true"
+    >
+      {
+        pine.flatMap((row, y) =>
+          [...row].map((cell, x) => (cell === "#" ? <rect x={x} y={y} width="1" height="1" /> : null)),
+        )
+      }
+    </svg>
+    <p class="pixel">error 404</p>
+    <h1>This part of the island isn't here.</h1>
+    <p>
+      The page you're looking for might have moved, or the link has a typo in it. Either way, there's
+      nothing growing here.
+    </p>
+    <ul class="lost-links">
+      <li><a href="/">back to the island</a></li>
+      <li><a href="/projects/">projects</a></li>
+      <li><a href="/blog/">blog</a></li>
+    </ul>
+  </div>
+</PageShell>
