@@ -7,6 +7,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { SectionId } from "../data/site";
+import { setSound, sfx, soundOn, unlock } from "./sound";
 
 type Section = { readonly id: SectionId; readonly title: string; readonly thing: string };
 
@@ -21,6 +22,7 @@ type Thing = {
   carried: boolean;
   held: number;
   fall: number;
+  hush: number;
   radius: number;
   sway: THREE.Vector2;
   paints: { material: THREE.MeshStandardMaterial; base: THREE.Color }[];
@@ -235,6 +237,8 @@ function signpost() {
   });
   board.translate(0, 0, -0.025);
   const nail = new THREE.SphereGeometry(0.025, 6, 4);
+  const groove3 = new THREE.BoxGeometry(1, 0.028, 0.008);
+  const carved = paint(0.3);
 
   // crooked, the way a sign gets after a few winters
   [
@@ -248,6 +252,17 @@ function signpost() {
     plank.rotation.z = tilt;
     pivot.add(plank);
     pivot.add(place(solid(nail, paint(0.2)), 0.16, 0.01, 0.06));
+    // a couple of carved lines on each face, like worn lettering
+    [-1, 1].forEach((side) => {
+      [
+        [0.07, 0.62],
+        [-0.06, 0.44],
+      ].forEach(([y, length], line) => {
+        const groove = place(solid(groove3, carved), 0.3 + length / 2 + line * 0.05, y, side * 0.051);
+        groove.scale.x = length;
+        plank.add(groove);
+      });
+    });
     post.add(pivot);
   });
   group.add(post);
@@ -343,6 +358,8 @@ function radio() {
     const flag = place(solid(new THREE.BoxGeometry(0.11, 0.03, 0.02), notePaint), 0.12, 0.24, 0);
     flag.rotation.z = -0.5;
     if (i !== 1) note.add(flag);
+    // floating notes are decoration: pointing at them shouldn't pick up the radio
+    note.userData.noPick = true;
     group.add(note);
     return note;
   });
@@ -523,10 +540,13 @@ const ditherShader = {
     varying vec2 vUv;
 
     // a pool of light around the cursor; everything else fades into sparse dots
+    uniform float uSoft;
     float vignette(vec2 uv) {
       vec2 d = (uv - uLight) * vec2(uSize.x / uSize.y, 1.0);
-      // even the middle of the light stays a little dim; the edges go almost dark
-      return mix(0.05, 0.8, 1.0 - smoothstep(0.12, 0.82, length(d)));
+      float light = 1.0 - smoothstep(0.12, 0.82, length(d));
+      // even the middle of the light stays a little dim; the edges go almost dark.
+      // on phones it's gentler, since there's no cursor to move it around
+      return mix(mix(0.05, 0.8, light), mix(0.22, 0.92, light), uSoft);
     }
 
     // ordered (bayer) threshold, 8x8: the tidy pattern on grass, clouds and sky
@@ -607,8 +627,10 @@ const ditherShader = {
       bool grain = !sky && isGrain(color);
 
       float level = sky ? skyLevel(vUv) * (1.0 - uFocus) : tone(color, grain);
-      level *= vignette(vUv);
-      float threshold = grain ? hash(px) : bayer8(px);
+      // the six things and props dim less than the scenery, so they stay the brightest thing around
+      level *= grain ? mix(vignette(vUv), 1.0, 0.4) : vignette(vUv);
+      // grain: an even, non-repeating pattern; no clumps, so shapes read cleanly
+      float threshold = grain ? fract(52.9829189 * fract(dot(px, vec2(0.06711056, 0.00583715)))) : bayer8(px);
       float on = step(threshold + 0.004, level);
 
       // things being pointed at are tinted red in the scene; draw them in the accent
@@ -680,6 +702,7 @@ export function startGrove(sections: readonly Section[]) {
       uTime: { value: 0 },
       uYaw: { value: 0 },
       uLight: { value: new THREE.Vector2(0.5, 0.52) },
+      uSoft: { value: 0 },
     },
     depthTest: false,
     depthWrite: false,
@@ -689,9 +712,9 @@ export function startGrove(sections: readonly Section[]) {
   const postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
   // even light, like a model on a well-lit table: values come from the paint, not the lamp
-  scene.add(new THREE.AmbientLight(0xffffff, 0.35));
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x222222, 0.5));
-  const spot = new THREE.DirectionalLight(0xffffff, 2.1);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.18));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x111111, 0.3));
+  const spot = new THREE.DirectionalLight(0xffffff, 2.9);
   spot.position.set(-6, 16, 9);
   spot.target.position.set(0, 0, 0);
   spot.castShadow = true;
@@ -899,6 +922,8 @@ export function startGrove(sections: readonly Section[]) {
     const hitbox = new THREE.Mesh(new THREE.BoxGeometry(size.x, size.y, size.z), new THREE.MeshBasicMaterial({ visible: false }));
     hitbox.position.copy(group.worldToLocal(center.clone()));
     hitbox.userData.thing = section.id;
+    // a slim box around the post and boards, not the mushrooms beside it
+    hitbox.scale.set(0.55, 0.9, 0.55);
     group.add(hitbox);
     scene.add(group);
 
@@ -908,7 +933,8 @@ export function startGrove(sections: readonly Section[]) {
       group,
       // heights measured from where it stands, so they hold up on the hills
       focusY: center.y - group.position.y,
-      topY: bounds.max.y - group.position.y,
+      // where its name tag floats; the radio's antenna doesn't count
+      topY: section.id === "songs" ? 1.75 : bounds.max.y - group.position.y,
       radius: (Math.max(size.x, size.z) / 2) * 0.72,
       lift: 0,
       lit: false,
@@ -916,6 +942,7 @@ export function startGrove(sections: readonly Section[]) {
       carried: false,
       held: 0,
       fall: 0,
+      hush: 0,
       sway: new THREE.Vector2(),
       paints,
     };
@@ -923,14 +950,22 @@ export function startGrove(sections: readonly Section[]) {
   const hitboxes = things.map((thing) => thing.group.children.at(-1)!);
 
   // background firs, kept clear of the six things and the front of the island
-  const firLight = paint(0.09);
-  const firDark = paint(0.05);
-  const bark = paint(0.05);
+  const firLight = paint(0.06, false);
+  const firDark = paint(0.035, false);
+  const bark = paint(0.03, false);
   const taken = things.map((thing) => new THREE.Vector2(thing.group.position.x, thing.group.position.z));
   // keep the pond clear too
   taken.push(POND.clone(), POND.clone().add(new THREE.Vector2(0.5, 0)), POND.clone().add(new THREE.Vector2(-0.5, 0)));
   // trees that duck out of the way when they'd block whatever you picked up
-  const scenery: { tree: THREE.Group; bounds: THREE.Sphere; radius: number; grow: number; goal: number }[] = [];
+  const scenery: {
+    tree: THREE.Group;
+    rest: THREE.Vector2;
+    phase: number;
+    bounds: THREE.Sphere;
+    radius: number;
+    grow: number;
+    goal: number;
+  }[] = [];
   for (let tries = 0, placed = 0; tries < 500 && placed < 7; tries++) {
     const angle = rand() * TAU;
     const distance = 2.6 + rand() * 2;
@@ -948,6 +983,8 @@ export function startGrove(sections: readonly Section[]) {
     scene.add(tree);
     scenery.push({
       tree,
+      rest: new THREE.Vector2(tree.rotation.x, tree.rotation.z),
+      phase: rand() * 6,
       bounds: new THREE.Sphere(new THREE.Vector3(spotXZ.x, groundY(spotXZ.x, spotXZ.y) + height / 2, spotXZ.y), height * 0.55),
       radius: height * 0.28,
       grow: 1,
@@ -955,6 +992,8 @@ export function startGrove(sections: readonly Section[]) {
     });
   }
 
+  let shroom: THREE.Group | null = null;
+  let boing = 0;
   // mushrooms, rocks, a fallen log, and grass in between everything
   function freeSpot(clearance: number) {
     for (let tries = 0; tries < 80; tries++) {
@@ -985,7 +1024,11 @@ export function startGrove(sections: readonly Section[]) {
     }
     for (let i = 0; i < 2; i++) {
       const where = freeSpot(0.7);
-      if (where) scene.add(place(mushrooms(2 + Math.floor(rand() * 3), 100 + i), where.x, groundY(where.x, where.y), where.y));
+      if (!where) continue;
+      const patch = place(mushrooms(2 + Math.floor(rand() * 3), 100 + i), where.x, groundY(where.x, where.y), where.y);
+      scene.add(patch);
+      // the first patch can be poked. it does nothing. it just goes boing
+      if (i === 0) shroom = patch;
     }
     const rock = new THREE.DodecahedronGeometry(1, 1);
     const rockPaint = paint(0.34);
@@ -1066,6 +1109,18 @@ export function startGrove(sections: readonly Section[]) {
   seaPlane.position.y = -7;
   scene.add(seaPlane);
 
+  // fireflies drifting low over the grass
+  const flies = Array.from({ length: 14 }, () => {
+    const angle = rand() * TAU;
+    const distance = 1 + rand() * 3.6;
+    const x = Math.sin(angle) * distance;
+    const z = Math.cos(angle) * distance;
+    return { x, z, y: groundY(x, z) + 0.6 + rand() * 1.4, speed: 0.15 + rand() * 0.2, blink: 0.6 + rand() * 0.9, phase: rand() * 6 };
+  });
+  const fireflies = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff }), flies.length);
+  fireflies.frustumCulled = false;
+  scene.add(fireflies);
+
   // soda bubbles drifting up around the island, and fizzing out of the bottle
   const bubbleCount = 90;
   const bubbles = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff }), bubbleCount);
@@ -1112,7 +1167,10 @@ export function startGrove(sections: readonly Section[]) {
     // the menu already covers keyboards and screen readers
     tag.tabIndex = -1;
     tag.addEventListener("click", () => (opened === section.id ? close(true) : open(section.id)));
-    tag.addEventListener("pointerenter", () => (menuHovered = section.id));
+    tag.addEventListener("pointerenter", () => {
+      menuHovered = section.id;
+      sfx.tick();
+    });
     tag.addEventListener("pointerleave", () => (menuHovered = null));
     tagLayer.append(tag);
     tags.set(section.id, tag);
@@ -1132,7 +1190,10 @@ export function startGrove(sections: readonly Section[]) {
     height = window.innerHeight;
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
     // each dither dot is a whole number of screen pixels, about 2 css px wide
-    const dot = Math.max(2, Math.round(2 * dpr));
+    // finer on phones, where 2px dots leave too few to draw the island with
+    const narrow = width < 760;
+    const dot = Math.max(2, Math.round((narrow ? 1.25 : 2) * dpr));
+    post.uniforms.uSoft.value = narrow ? 1 : 0;
     const w = Math.max(1, Math.round((width * dpr) / dot));
     const h = Math.max(1, Math.round((height * dpr) / dot));
     renderer.setSize(w, h, false);
@@ -1142,7 +1203,7 @@ export function startGrove(sections: readonly Section[]) {
 
     // show about 15 units of island top to bottom, or enough to fit it across on a phone
     const aspect = width / height;
-    const halfHeight = Math.max(6.3, 6.3 / aspect);
+    const halfHeight = Math.max(6.3, 5.3 / aspect);
     Object.assign(camera, { left: -halfHeight * aspect, right: halfHeight * aspect, top: halfHeight, bottom: -halfHeight });
     camera.updateProjectionMatrix();
     framePanel();
@@ -1172,11 +1233,11 @@ export function startGrove(sections: readonly Section[]) {
     for (const hit of raycaster.intersectObjects(things.map((thing) => thing.group), true)) {
       if (hit.object.userData.thing) continue;
       let object: THREE.Object3D | null = hit.object;
-      while (object && !object.userData.thingId) object = object.parent;
-      if (object) return object.userData.thingId as SectionId;
+      while (object && !object.userData.thingId && !object.userData.noPick) object = object.parent;
+      if (object?.userData.thingId) return object.userData.thingId as SectionId;
     }
-    // then the boxes, which help with thin things like the signpost (not the tree, it's big enough)
-    const box = raycaster.intersectObjects(hitboxes, false).find((hit) => hit.object.userData.thing !== "about");
+    // only the signpost gets a little help: its post is too thin to hit reliably
+    const box = raycaster.intersectObjects(hitboxes, false).find((hit) => hit.object.userData.thing === "projects");
     return (box?.object.userData.thing as SectionId) ?? null;
   }
 
@@ -1190,6 +1251,23 @@ export function startGrove(sections: readonly Section[]) {
     lastY: 0,
     thing: null as Thing | null,
   };
+
+  // sound starts on the first click or tap anywhere (browsers require one)
+  window.addEventListener("pointerdown", unlock, true);
+  window.addEventListener("keydown", unlock, true);
+  const soundButton = document.querySelector<HTMLButtonElement>(".sound-toggle");
+  if (soundButton) {
+    const show = () => {
+      soundButton.textContent = soundOn() ? "sound on" : "sound off";
+      soundButton.setAttribute("aria-pressed", String(soundOn()));
+    };
+    show();
+    soundButton.addEventListener("click", () => {
+      setSound(!soundOn());
+      show();
+      sfx.tick();
+    });
+  }
 
   canvas.addEventListener("pointerdown", (event) => {
     if (!event.isPrimary) return;
@@ -1218,6 +1296,7 @@ export function startGrove(sections: readonly Section[]) {
       if (drag.moved && drag.thing) {
         // lift it straight up with the pointer; side-to-side just makes it swing
         const thing = drag.thing;
+        if (!thing.carried) sfx.grab();
         thing.carried = true;
         thing.fall = 0;
         hovered = thing.id;
@@ -1235,10 +1314,19 @@ export function startGrove(sections: readonly Section[]) {
       return;
     }
     if (event.pointerType === "mouse") {
+      const was = hovered;
       hovered = pick(event.clientX, event.clientY);
-      canvas.classList.toggle("pointing", hovered !== null);
+      if (hovered && hovered !== was) sfx.tick();
+      canvas.classList.toggle("pointing", hovered !== null || (!opened && pokesShroom(event.clientX, event.clientY)));
     }
   });
+
+  function pokesShroom(clientX: number, clientY: number) {
+    if (!shroom) return false;
+    pointerNdc.set((clientX / width) * 2 - 1, -(clientY / height) * 2 + 1);
+    raycaster.setFromCamera(pointerNdc, camera);
+    return raycaster.intersectObject(shroom, true).length > 0;
+  }
 
   function endDrag(event: PointerEvent) {
     if (!drag.active || event.pointerId !== drag.id) return;
@@ -1246,13 +1334,19 @@ export function startGrove(sections: readonly Section[]) {
     drag.active = false;
     canvas.classList.remove("dragging");
     if (drag.thing) {
-      // let go: it drops back into its spot
+      // let go: it drops back into its spot (even with the pointer still on it)
       drag.thing.carried = false;
+      hovered = null;
       drag.thing.fall = 0;
       drag.thing = null;
     }
     if (!wasClick) return;
     const hit = pick(event.clientX, event.clientY);
+    if (!hit && !opened && pokesShroom(event.clientX, event.clientY)) {
+      boing = 1;
+      sfx.boing();
+      return;
+    }
     if (hit && hit === opened) close();
     else if (hit) open(hit);
     else if (opened) close();
@@ -1278,13 +1372,19 @@ export function startGrove(sections: readonly Section[]) {
   for (const button of menuButtons) {
     const id = button.dataset.open as SectionId;
     button.addEventListener("click", () => open(id));
-    button.addEventListener("pointerenter", () => (menuHovered = id));
+    button.addEventListener("pointerenter", () => {
+      menuHovered = id;
+      sfx.tick();
+    });
     button.addEventListener("pointerleave", () => (menuHovered = null));
     button.addEventListener("focus", () => (menuHovered = id));
     button.addEventListener("blur", () => (menuHovered = null));
   }
   panel.querySelector(".panel-close")!.addEventListener("click", () => close(true));
+  let usingKeyboard = false;
+  document.addEventListener("pointerdown", () => (usingKeyboard = false), true);
   document.addEventListener("keydown", (event) => {
+    usingKeyboard = true;
     if (event.key === "Escape" && opened) close(true);
   });
 
@@ -1297,11 +1397,13 @@ export function startGrove(sections: readonly Section[]) {
     const source = document.querySelector(`[data-section="${id}"] .content`);
     if (!source) return;
     const firstOpen = !opened;
+    sfx.pickup();
     opened = id;
     stopTyping();
 
     panelThing.textContent = `you picked up ${section.thing}`;
     panelTitle.textContent = section.title;
+    panel.dataset.section = id;
     panelBody.innerHTML = source.innerHTML;
     panel.scrollTop = 0;
     panel.classList.add("open");
@@ -1319,12 +1421,9 @@ export function startGrove(sections: readonly Section[]) {
     goal.pitch = 0.5;
     goal.zoom = id === "about" ? 1.6 : 2.3;
 
-    // the picked-up thing joins the focus pass; its name tag becomes the way back
+    // the picked-up thing joins the focus pass; the tags step aside (the panel has the way back)
     setFocus(id);
-    for (const [tagId, tag] of tags) {
-      tag.textContent = tagId === id ? "put it back" : byId.get(tagId)!.title;
-      tag.classList.toggle("away", tagId !== id);
-    }
+    for (const tag of tags.values()) tag.classList.add("away");
     framePanel();
 
     // any tree between the camera and the thing sinks into the grass for now
@@ -1344,6 +1443,12 @@ export function startGrove(sections: readonly Section[]) {
 
   function close(returnFocus = false) {
     const was = opened;
+    if (was) {
+      sfx.setdown();
+      // the set-down sound covers its landing too
+      const put = things.find((t) => t.id === was);
+      if (put) put.hush = performance.now() + 900;
+    }
     opened = null;
     stopTyping();
     panel.classList.remove("open");
@@ -1359,7 +1464,13 @@ export function startGrove(sections: readonly Section[]) {
       tag.textContent = byId.get(tagId)!.title;
       tag.classList.remove("away");
     }
-    if (returnFocus && was) menuButtons.find((button) => button.dataset.open === was)?.focus({ preventScroll: true });
+    // hand focus back to the menu only for keyboard users; focusing it after a click or tap
+    // would make the (keyboard-only) menu pop up
+    if (returnFocus && was && usingKeyboard) {
+      menuButtons.find((button) => button.dataset.open === was)?.focus({ preventScroll: true });
+    } else if (panel.contains(document.activeElement)) {
+      (document.activeElement as HTMLElement).blur();
+    }
   }
 
   // reveal the panel's text a few letters at a time, keeping the layout still
@@ -1504,6 +1615,7 @@ export function startGrove(sections: readonly Section[]) {
         thing.fall -= 22 * dt;
         thing.lift += thing.fall * dt;
         if (thing.lift <= 0) {
+          if (performance.now() > thing.hush) sfx.land(Math.abs(thing.fall) / 9);
           thing.lift = 0;
           thing.fall = Math.abs(thing.fall) > 2.5 ? -thing.fall * 0.35 : 0;
           if (thing.fall > 0) thing.lift = 0.001 + thing.fall * dt;
@@ -1549,7 +1661,34 @@ export function startGrove(sections: readonly Section[]) {
     if (!reducedMotion) {
       sea.uniforms.uTime.value = time;
       for (const islet of islets) islet.group.position.y = islet.baseY + Math.sin(time * 0.6 + islet.phase) * 0.2;
+      // a light breeze through the trees
+      for (const piece of scenery) {
+        const gust = 0.6 + 0.4 * Math.sin(time * 0.23);
+        piece.tree.rotation.z = piece.rest.y + Math.sin(time * 0.9 + piece.phase) * 0.025 * gust;
+        piece.tree.rotation.x = piece.rest.x + Math.sin(time * 0.7 + piece.phase * 1.3) * 0.015 * gust;
+      }
     }
+    if (shroom) {
+      // squash and stretch, then settle
+      boing = Math.max(0, boing - dt * 1.4);
+      const wobble = Math.sin((1 - boing) * Math.PI * 5) * boing;
+      shroom.scale.set(1 + wobble * 0.25, 1 - wobble * 0.35, 1 + wobble * 0.25);
+    }
+    for (let i = 0; i < flies.length; i++) {
+      const fly = flies[i];
+      const t = reducedMotion ? fly.phase : time * fly.speed + fly.phase;
+      dummy.position.set(
+        fly.x + Math.sin(t) * 0.7 + Math.sin(t * 2.3) * 0.15,
+        fly.y + Math.sin(t * 1.7) * 0.25,
+        fly.z + Math.cos(t * 0.8) * 0.7,
+      );
+      // a slow blink: mostly dark, glowing now and then
+      const glow = reducedMotion ? 1 : Math.max(0, Math.sin(time * fly.blink + fly.phase * 3)) ** 3;
+      dummy.scale.setScalar(0.045 * glow);
+      dummy.updateMatrix();
+      fireflies.setMatrixAt(i, dummy.matrix);
+    }
+    fireflies.instanceMatrix.needsUpdate = true;
 
     // bubbles
     for (let i = 0; i < bubbleCount; i++) {

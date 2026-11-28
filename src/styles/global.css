@@ -16,6 +16,11 @@
 
 * {
   box-sizing: border-box;
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
 }
 
 html,
@@ -194,11 +199,11 @@ p {
 
 .meta {
   display: block;
-  margin-top: 4px;
+  margin-top: 6px;
   font-family: var(--pixel);
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+  color: #b9bda9;
   text-transform: lowercase;
 }
 
@@ -217,10 +222,10 @@ p {
 }
 
 .posts time {
-  padding-top: 4px;
+  padding-top: 3px;
   font-family: var(--pixel);
-  font-size: 12px;
-  color: var(--muted);
+  font-size: 14px;
+  color: #b9bda9;
 }
 
 .more {
@@ -402,6 +407,31 @@ html.grove-live .hud {
   transition: opacity 0.4s;
 }
 
+/* the sound switch, bottom right */
+.sound-toggle {
+  position: fixed;
+  right: 24px;
+  bottom: 18px;
+  padding: 1px 6px;
+  background: var(--ink);
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.sound-toggle:hover {
+  color: var(--accent);
+}
+
+.sound-toggle[aria-pressed="false"] {
+  text-decoration: line-through;
+}
+
+html.grove-live.panel-open .sound-toggle {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* name tags that float above the six things and follow them around */
 .tags {
   position: fixed;
@@ -464,7 +494,6 @@ html.grove-live .panel {
   max-height: 86vh;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
   opacity: 0;
   transform: translate(28px, -50%);
   visibility: hidden;
@@ -482,6 +511,41 @@ html.grove-live .panel.open {
     opacity 0.5s 0.2s,
     transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s,
     visibility 0s;
+}
+
+/* projects: four of them in one column, sized to the screen's height so they all fit */
+@media (min-width: 1100px) {
+  html.grove-live .panel[data-section="projects"] {
+    left: 52vw;
+    width: min(600px, 42vw);
+    max-height: 94vh;
+  }
+
+  .panel[data-section="projects"] .project + .project {
+    margin-top: clamp(12px, 2vh, 22px);
+  }
+
+  .panel[data-section="projects"] .project h3 {
+    font-size: clamp(17px, 2vh, 21px);
+  }
+
+  .panel[data-section="projects"] .project p {
+    font-size: clamp(14px, 1.65vh, 17px);
+    line-height: 1.5;
+  }
+
+  .panel[data-section="projects"] .meta {
+    margin-top: 4px;
+    font-size: clamp(11px, 1.2vh, 13px);
+  }
+
+  .panel[data-section="projects"] .panel-close {
+    margin-bottom: clamp(12px, 2vh, 22px);
+  }
+
+  .panel[data-section="projects"] h2 {
+    margin-bottom: clamp(10px, 1.6vh, 20px);
+  }
 }
 
 html.grove-live.panel-open .hud-menu {
@@ -546,6 +610,12 @@ html.grove-live.panel-open .hud-hint {
   }
 
   .tag {
+    font-size: 11px;
+  }
+
+  .sound-toggle {
+    right: 16px;
+    bottom: 16px;
     font-size: 11px;
   }
 
