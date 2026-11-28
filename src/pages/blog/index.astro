@@ -1,7 +1,6 @@
 ---
 import { getCollection } from "astro:content";
-import Sidebar from "../../components/Sidebar.astro";
-import Base from "../../layouts/Base.astro";
+import PageShell from "../../components/PageShell.astro";
 
 const posts = await getCollection("blog");
 posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
@@ -15,37 +14,28 @@ function preview(body = "") {
 }
 ---
 
-<Base title="Blog">
-  <div class="columns">
-    <Sidebar />
-    <div class="feed">
-      <section class="box">
-        <h2 class="box-title">[ blog ] <span>{posts.length} total</span></h2>
-        <p class="box-body">
-          This will be a place for longer notes, updates, and things I’m thinking through.
-        </p>
+<PageShell title="Blog">
+  <p class="pixel">{posts.length} posts</p>
+  <h1>Blog</h1>
+  <p>Longer notes, updates, and things I'm thinking through.</p>
+  {
+    years.map((year) => (
+      <section>
+        <h2 class="year">{year}</h2>
+        <ul class="posts">
+          {posts
+            .filter((post) => post.data.date.getUTCFullYear() === year)
+            .map((post) => (
+              <li>
+                <time datetime={post.data.date.toISOString()}>{post.data.date.toISOString().slice(5, 10)}</time>
+                <span>
+                  <a href={`/blog/${post.id}/`}>{post.data.title}</a>
+                  <span class="post-preview">{preview(post.body)}</span>
+                </span>
+              </li>
+            ))}
+        </ul>
       </section>
-      {
-        years.map((year) => {
-          const yearPosts = posts.filter((post) => post.data.date.getUTCFullYear() === year);
-          return (
-            <section class="box">
-              <h2 class="box-title">
-                [ {year} ] <span>{yearPosts.length} posts</span>
-              </h2>
-              {yearPosts.map((post) => (
-                <article class="project">
-                  <h3>
-                    <a href={`/blog/${post.id}/`}>{post.data.title}</a>{" "}
-                    <span>{post.data.date.toISOString().slice(5, 10)}</span>
-                  </h3>
-                  <p>{preview(post.body)}</p>
-                </article>
-              ))}
-            </section>
-          );
-        })
-      }
-    </div>
-  </div>
-</Base>
+    ))
+  }
+</PageShell>

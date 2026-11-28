@@ -1,162 +1,175 @@
 ---
 import { getCollection } from "astro:content";
-import Sidebar from "../components/Sidebar.astro";
-import SodaPines from "../components/SodaPines.astro";
 import Base from "../layouts/Base.astro";
+import { contact, favorites, interests, likes, projects, sections, status } from "../data/site";
 
 const posts = await getCollection("blog");
 posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
-
-const likes = ["osu!catch and osu!mania", "cookie dough ice cream", "silk pillowsheets"];
-
-const projects = [
-  {
-    title: "Vocal Synthesis Collaboration Network",
-    url: "https://sodapines.github.io/vocasynth-network/",
-    date: "Oct 2026 – now",
-    about:
-      "Network analysis of 8,716 creators and 35,480 collaboration ties across 14,631 songs from VocaDB. Repeat collaborations happen at about 22× the randomized baseline.",
-    stack: "Python, SQLite, NetworkX, igraph",
-  },
-  {
-    title: "Music Analytics & Archival Platform",
-    url: "https://vocaloidle.sodapines.dev/39charts/?src=nnd",
-    date: "Jun 2026 – now",
-    about:
-      "Archive of daily view counts for 2,000+ songs across YouTube, Niconico, and bilibili, with per-song profiles and cross-platform comparison.",
-    stack: "HTML, CSS, JavaScript, Cloudflare Workers",
-  },
-  {
-    title: "Music Trivia & Puzzle Platform",
-    url: "https://vocaloidle.sodapines.dev/",
-    date: "May 2026 – now",
-    about:
-      "Five daily games (Heardle, Higher/Lower, Connections, Timeline, Grid) with 8,900+ visitors since June 2026.",
-    stack: "HTML, CSS, JavaScript, Cloudflare Workers, R2, KV",
-  },
-];
-
-const favorites = [
-  { url: "https://www.youtube.com/watch?v=shs0rAiwsGQ", song: "Senbonzakura", producer: "Kurousa", vocal: "Hatsune Miku" },
-  { url: "https://www.youtube.com/watch?v=sSYoz0JmnZo", song: "Electric Angel (Giga ver.)", producer: "Giga", vocal: "Kagamine Rin, Kagamine Len" },
-  { url: "https://www.youtube.com/watch?v=o1iz4L-5zkQ", song: "Kimagure Mercy", producer: "Hachioji-P", vocal: "Hatsune Miku" },
-  { url: "https://www.youtube.com/watch?v=B6vKLsh09Qw", song: "Saji no Majinai", producer: "r-906", vocal: "Hatsune Miku" },
-  { url: "https://www.youtube.com/watch?v=EfghN2SBAHQ", song: "Villainous Self-Riser", producer: "Jesus-P", vocal: "Kagamine Len" },
-];
-
-const buttonCode =
-  '<a href="https://sodapines.dev"><img src="https://sodapines.dev/buttons/sodapines.svg" alt="sodapines" width="88" height="31"></a>';
-
 ---
 
 <Base>
-  <div class="columns">
-    <Sidebar />
+  <script is:inline slot="head">
+    // mark the island as live before paint; the scene script takes it back off if WebGL can't start
+    if (window.WebGLRenderingContext) document.documentElement.classList.add("grove-live");
+  </script>
 
-    <div class="feed">
-      <section class="box hello">
-        <div class="hello-text">
-          <h1>hi, welcome to my website!</h1>
-          <p>
-            I got into VOCALOID through rhythm games, mostly through nostalgia. I care about this kind
-            of stuff because it's a special kind of internet culture where humans can have a lot of
-            control. It's like a special form of art.
-          </p>
-          <p>
-            The nerdiest thing I've done is definitely memorizing the Top 200 most viewed songs. But
-            I'm just a human person, and I too like other things outside of Vocaloid.
-          </p>
-        </div>
-        <div class="hello-art"><SodaPines /></div>
-      </section>
+  <canvas class="grove-canvas" aria-hidden="true"></canvas>
 
-      <section class="box">
-        <h2 class="box-title">[ projects ] <span>{projects.length} total</span></h2>
-        {
-          projects.map((project) => (
-            <article class="project">
-              <h3>
-                <a href={project.url}>{project.title}</a> <span>{project.date}</span>
-              </h3>
-              <p>{project.about}</p>
-              <p class="stack">{project.stack}</p>
-            </article>
-          ))
-        }
-      </section>
+  <div class="hud">
+    <h1 class="sr-only">sodapines, kzen's corner of the internet</h1>
+    <div class="tags" aria-hidden="true"></div>
 
-      <div class="pair">
-        <div class="stack">
-      <section class="box">
-        <h2 class="box-title">[ posts ] <a href="/blog/">all {posts.length} &gt;</a></h2>
-        <table class="post-table">
-          <thead>
-            <tr><th>Date</th><th>Title</th></tr>
-          </thead>
-          <tbody>
-            {
-              posts.slice(0, 5).map((post) => (
-                <tr>
-                  <td class="date">
-                    <time datetime={post.data.date.toISOString()}>
-                      {post.data.date.toISOString().slice(0, 10)}
-                    </time>
-                  </td>
-                  <td>
-                    <a href={`/blog/${post.id}/`}>
-                      {post.data.title}
-                    </a>
-                  </td>
-                </tr>
-              ))
-            }
-          </tbody>
-        </table>
-      </section>
+    <nav class="hud-menu" aria-label="Sections">
+      <ul>
+        {sections.map((section) => (
+          <li>
+            <button type="button" data-open={section.id}>{section.title}</button>
+          </li>
+        ))}
+      </ul>
+    </nav>
 
-          <section class="box">
-            <h2 class="box-title">[ things i like right now ]</h2>
-            <ul class="plain-list">{likes.map((like) => <li>{like}</li>)}</ul>
-          </section>
-
-          {/* buttons box, shelved until the friend buttons arrive
-          <section class="box">
-            <h2 class="box-title">[ buttons ]</h2>
-            <div class="buttons">
-              <a href="/"><img src="/buttons/sodapines.svg" alt="sodapines" width="88" height="31" /></a>
-              <a href="https://vocaloidle.sodapines.dev/"><img src="/buttons/vocaloidle.svg" alt="vocaloidle" width="88" height="31" /></a>
-            </div>
-            <label class="link-me">
-              link to me!
-              <textarea readonly rows="2" onclick="this.select()">(buttonCode)</textarea>
-            </label>
-          </section>
-          */}
-        </div>
-
-        <section class="box">
-          <h2 class="box-title">[ my top 5 vocaloid songs ]</h2>
-          <table class="post-table songs-table">
-            <thead>
-              <tr><th>#</th><th>Song</th><th>Producer</th><th class="vocal">Vocal</th></tr>
-            </thead>
-            <tbody>
-              {
-                favorites.map((favorite, index) => (
-                  <tr>
-                    <td class="rank">{index + 1}</td>
-                    <td>
-                      <a href={favorite.url}>{favorite.song}</a>
-                    </td>
-                    <td>{favorite.producer}</td>
-                    <td class="vocal">{favorite.vocal}</td>
-                  </tr>
-                ))
-              }
-            </tbody>
-          </table>
-        </section>
-      </div>
-    </div>
+    <p class="hud-hint pixel">drag to look around · lift things · click to pick one up</p>
   </div>
+
+  <aside class="panel" aria-labelledby="panel-title">
+    <div class="panel-inner">
+      <button class="pixel-button panel-close" type="button">&lt;- put it back</button>
+      <p class="panel-thing pixel"></p>
+      <h2 id="panel-title" tabindex="-1"></h2>
+      <div class="panel-body content"></div>
+    </div>
+  </aside>
+
+  <div class="plain">
+    <header class="plain-header">
+      <h1>sodapines</h1>
+      <p class="pixel">kzen's corner of the internet</p>
+    </header>
+
+    <section class="plain-section" id="about" data-section="about">
+      <h2>about me</h2>
+      <div class="content">
+        <figure class="portrait">
+          <img src="/gumi.jpg" alt="Gumi from Water the Roses" width="500" height="500" loading="lazy" />
+          <figcaption>it's gumi from water the roses!</figcaption>
+        </figure>
+        <p class="lede">hi, welcome to my website!</p>
+        <p>
+          I got into VOCALOID through rhythm games, mostly through nostalgia. I care about this kind of
+          stuff because it's a special kind of internet culture where humans can have a lot of control.
+          It's like a special form of art.
+        </p>
+        <p>
+          The nerdiest thing I've done is definitely memorizing the Top 200 most viewed songs. But I'm
+          just a human person, and I too like other things outside of Vocaloid.
+        </p>
+        <h3>right now</h3>
+        <dl class="facts">
+          {status.map((row) => (
+            <>
+              <dt>{row.label}</dt>
+              <dd>{row.value}</dd>
+            </>
+          ))}
+        </dl>
+        <h3>interested in</h3>
+        <p>{interests.join(", ")}.</p>
+      </div>
+    </section>
+
+    <section class="plain-section" id="projects" data-section="projects">
+      <h2>projects</h2>
+      <div class="content">
+        {projects.map((project) => (
+          <article class="project">
+            <h3>
+              <a href={project.url}>{project.title}</a>
+            </h3>
+            <p>{project.about}</p>
+            <span class="meta">
+              {project.date} · {project.stack}
+            </span>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="plain-section" id="blog" data-section="blog">
+      <h2>blog</h2>
+      <div class="content">
+        <p>Longer notes, updates, and things I'm thinking through.</p>
+        <ul class="posts">
+          {posts.slice(0, 5).map((post) => (
+            <li>
+              <time datetime={post.data.date.toISOString()}>{post.data.date.toISOString().slice(0, 10)}</time>
+              <a href={`/blog/${post.id}/`}>{post.data.title}</a>
+            </li>
+          ))}
+        </ul>
+        <a class="more" href="/blog/">all {posts.length} posts -&gt;</a>
+      </div>
+    </section>
+
+    <section class="plain-section" id="songs" data-section="songs">
+      <h2>top 5 songs</h2>
+      <div class="content">
+        <p>My five favorite VOCALOID songs, in order.</p>
+        <ol class="songs">
+          {favorites.map((favorite) => (
+            <li>
+              <span>
+                <a href={favorite.url}>{favorite.song}</a>
+                <span class="meta">
+                  {favorite.producer} · {favorite.vocal}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <section class="plain-section" id="likes" data-section="likes">
+      <h2>things i like</h2>
+      <div class="content">
+        <p>Things I like right now, in no particular order.</p>
+        <ul class="list">{likes.map((like) => <li>{like}</li>)}</ul>
+      </div>
+    </section>
+
+    <section class="plain-section" id="contact" data-section="contact">
+      <h2>contact</h2>
+      <div class="content">
+        <p>Email is the best place to reach me. GitHub is there for code and public stuff.</p>
+        <ul class="list">
+          <li>
+            <a href={`mailto:${contact.email}`}>{contact.email}</a>
+          </li>
+          <li>
+            <a href={contact.github}>github: sodapines</a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <footer class="page-footer plain-footer">
+      <p class="pixel">© {new Date().getFullYear()} kzen</p>
+    </footer>
+  </div>
+
+  <script>
+    import { sections } from "../data/site";
+
+    const root = document.documentElement;
+    if (root.classList.contains("grove-live")) {
+      import("../scripts/grove")
+        .then(({ startGrove }) => startGrove(sections))
+        .catch((error) => {
+          // no WebGL or the scene broke: fall back to the plain page
+          console.error(error);
+          root.classList.remove("grove-live");
+        });
+    }
+  </script>
 </Base>

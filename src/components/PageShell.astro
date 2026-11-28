@@ -1,0 +1,31 @@
+---
+import Base from "../layouts/Base.astro";
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title, description } = Astro.props;
+const path = Astro.url.pathname;
+---
+
+<Base title={title} description={description}>
+  <div class="page">
+    <header class="page-header">
+      <a class="home" href="/">sodapines</a>
+      <nav aria-label="Main navigation">
+        <a href="/">the island</a>
+        <a href="/blog/" aria-current={path.startsWith("/blog") ? "page" : undefined}>blog</a>
+      </nav>
+    </header>
+
+    <main class="page-main">
+      <slot />
+    </main>
+
+    <footer class="page-footer">
+      <p class="pixel">© {new Date().getFullYear()} kzen · so you found sodapines.dev...</p>
+    </footer>
+  </div>
+</Base>

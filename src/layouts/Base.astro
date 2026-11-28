@@ -1,15 +1,18 @@
 ---
 import "@fontsource-variable/newsreader";
+import "@fontsource/silkscreen";
 import "../styles/global.css";
 
 interface Props {
   title?: string;
   description?: string;
+  bodyClass?: string;
 }
 
 const {
   title,
   description = "sodapines is a quiet home base for writing, updates, and small experiments by kzen.",
+  bodyClass,
 } = Astro.props;
 const path = Astro.url.pathname;
 ---
@@ -21,52 +24,15 @@ const path = Astro.url.pathname;
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
     <link rel="canonical" href={new URL(path, Astro.site)} />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect width='8' height='8' fill='%230d110e'/%3E%3Cpath fill='%23e6e2cc' d='M3 1h2v1h1v1H5v1h2v1H5v1H3V5H1V4h2V3H2V2h1z'/%3E%3C/svg%3E"
+    />
     <title>{title ? `${title} · sodapines` : "sodapines"}</title>
-    <script is:inline>
-      // runs before paint so dark mode never flashes
-      var saved = localStorage.getItem("sodapines-theme");
-      var prefersDark = matchMedia("(prefers-color-scheme: dark)").matches;
-      if (saved === "dark" || (!saved && prefersDark)) {
-        document.documentElement.dataset.theme = "dark";
-      }
-    </script>
+    <slot name="head" />
   </head>
-  <body>
-    <div class="topbar">
-      <span>sodapines.dev{path === "/" ? "" : path.replace(/\/$/, "").replaceAll("/", " > ")}</span>
-      <span>kzen's corner of the internet</span>
-    </div>
-    <header class="masthead">
-      <a class="site-name" href="/">sodapines</a>
-      <nav aria-label="Main navigation">
-        <a href="/" aria-current={path === "/" ? "page" : undefined}>Home</a>
-        <a href="/blog/" aria-current={path.startsWith("/blog") ? "page" : undefined}>Blog</a>
-        <button class="theme-toggle" type="button" aria-label="Toggle theme">◐</button>
-      </nav>
-    </header>
-
-    <div class="marquee" aria-hidden="true">
-      <p>~ welcome to my website! feel free to explore around and check out my projects and playlist ~</p>
-    </div>
-
-    <main>
-      <slot />
-    </main>
-
-    <footer class="site-footer">
-      <div>
-        <p>So you found sodapines.dev...</p>
-        <p>© {new Date().getFullYear()} kzen</p>
-      </div>
-    </footer>
-
-    <script>
-      const root = document.documentElement;
-      document.querySelector(".theme-toggle")?.addEventListener("click", () => {
-        const next = root.dataset.theme === "dark" ? "light" : "dark";
-        root.dataset.theme = next;
-        localStorage.setItem("sodapines-theme", next);
-      });
-    </script>
+  <body class={bodyClass}>
+    <slot />
   </body>
 </html>
