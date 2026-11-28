@@ -31,6 +31,8 @@ The filename becomes the URL, so `my-post.md` lives at `/blog/my-post/`.
 - `src/pages/index.astro` - the home page. Every section is plain HTML here; the island's panel shows the same HTML
 - `src/scripts/grove.ts` - the floating pine island (three.js under one spotlight, then dithered to two tones with ink outlines)
 - `src/pages/blog/` - the blog list and post pages
+- `src/pages/projects/` - the projects list and one page per project (their words live in `src/data/site.ts`)
+- `public/projects/` - the dithered project screenshots; `public/og.png` - the picture shown when the site is shared
 - `src/components/PageShell.astro` - header and footer for the blog pages
 - `src/layouts/Base.astro` - `<head>` and fonts
 - `src/styles/global.css` - site styling. `--ink`, `--paper`, and `--accent` also color the island
@@ -48,3 +50,14 @@ To move or reshape a thing, edit its builder and its entry in `spots` in `grove.
 Without WebGL (or JavaScript), the home page shows the same sections as a plain column of text.
 
 Pushing to `main` deploys the site through GitHub Actions.
+
+## Checking performance
+
+Add `?fps` to the address (e.g. `sodapines.dev/?fps`) to see frame time, draw calls, and the quality level in the corner.
+If frames keep taking longer than about 26 ms, the island steps down on its own (bigger dots, then no shadows).
+`?quality=0`, `1`, or `2` forces a level.
+
+## Updating the share picture
+
+`public/og.png` is a 1200×630 snapshot of the island. `/?snapshot` shows the island with no labels or text, ready to capture.
+

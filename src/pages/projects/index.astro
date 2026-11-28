@@ -1,0 +1,27 @@
+---
+import PageShell from "../../components/PageShell.astro";
+import { projects } from "../../data/site";
+---
+
+<PageShell title="Projects" description="Things kzen has built: a rhythm game, a VOCALOID collaboration study, view-count charts, and daily music games.">
+  <p class="pixel">{projects.length} projects</p>
+  <h1>Projects</h1>
+  <p>Things I've built, newest first.</p>
+
+  <ul class="project-cards">
+    {
+      projects.map((project) => (
+        <li>
+          <a href={`/projects/${project.slug}/`}>
+            <img src={project.image.replace(".png", "-card.png")} alt="" width="660" height="412" loading="lazy" />
+            <span class="card-title">{project.title}</span>
+          </a>
+          <p>{project.about}</p>
+          <span class="meta">
+            {project.date} · {project.stack}
+          </span>
+        </li>
+      ))
+    }
+  </ul>
+</PageShell>

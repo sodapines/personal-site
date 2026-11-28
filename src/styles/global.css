@@ -346,6 +346,62 @@ html.grove-live .grove-canvas.pointing {
 
 html.grove-live .hud {
   display: block;
+  opacity: 0;
+  transition: opacity 0.6s 0.5s;
+}
+
+html.grove-ready .hud {
+  opacity: 1;
+}
+
+html.snapshot .hud,
+html.snapshot .loading {
+  display: none !important;
+}
+
+/* shown while the island loads */
+.loading {
+  display: none;
+}
+
+html.grove-live .loading {
+  display: block;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+html.grove-ready .loading {
+  opacity: 0;
+}
+
+.loading-dots::after {
+  content: "";
+  display: inline-block;
+  width: 3ch;
+  text-align: left;
+  animation: loading-dots 1.2s steps(4) infinite;
+}
+
+@keyframes loading-dots {
+  0% { content: ""; }
+  25% { content: "."; }
+  50% { content: ".."; }
+  75% { content: "..."; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-dots::after {
+    content: "...";
+    animation: none;
+  }
 }
 
 .hud-menu {
@@ -803,6 +859,90 @@ html.grove-live.panel-open .hud-hint {
   margin: auto auto 0;
   padding: 0 0 28px;
   color: var(--muted);
+}
+
+/* project pages */
+.project-name {
+  margin: -18px 0 22px;
+  color: var(--accent);
+}
+
+.project-page .lede {
+  margin-bottom: 28px;
+}
+
+.project-shot {
+  margin: 0 0 22px;
+  border: 1px solid var(--rule);
+}
+
+.project-shot img,
+.project-cards img {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.visit {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.project-page h2 {
+  margin: 40px 0 10px;
+  font-family: var(--pixel);
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.highlights li {
+  padding: 9px 0;
+}
+
+.stack-line {
+  font-size: 14px;
+  color: #b9bda9;
+}
+
+.credit {
+  margin-top: 28px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.project-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 40px 28px;
+  margin: 36px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-cards a {
+  display: block;
+  text-decoration: none;
+}
+
+.project-cards img {
+  margin-bottom: 14px;
+  border: 1px solid var(--rule);
+}
+
+.project-cards a:hover img {
+  border-color: var(--accent);
+}
+
+.card-title {
+  font-size: 20px;
+  font-weight: 600;
+  text-decoration: underline 1px;
+  text-underline-offset: 4px;
+}
+
+.project-cards p {
+  margin-top: 6px;
 }
 
 @media (max-width: 760px) {

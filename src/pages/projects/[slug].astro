@@ -1,0 +1,51 @@
+---
+import PageShell from "../../components/PageShell.astro";
+import { projects, type Project } from "../../data/site";
+
+export function getStaticPaths() {
+  return projects.map((project, index) => ({
+    params: { slug: project.slug },
+    props: { project, previous: projects[index - 1], next: projects[index + 1] },
+  }));
+}
+
+interface Props {
+  project: Project;
+  previous?: Project;
+  next?: Project;
+}
+
+const { project, previous, next } = Astro.props;
+const name = "name" in project ? project.name : undefined;
+---
+
+<PageShell title={project.title} description={project.about} image={project.image}>
+  <article class="project-page">
+    <p class="pixel">{project.date}</p>
+    <h1>{project.title}</h1>
+    {name && <p class="project-name pixel">{name}</p>}
+    <p class="lede">{project.overview}</p>
+
+    <figure class="project-shot">
+      <a href={project.url}>
+        <img src={project.image} alt={`A screenshot of ${name ?? project.title}`} width="1360" height="850" />
+      </a>
+    </figure>
+
+    <a class="visit pixel-button" href={project.url}>{project.linkLabel} -&gt;</a>
+
+    <h2>highlights</h2>
+    <ul class="list highlights">{project.highlights.map((line) => <li>{line}</li>)}</ul>
+
+    <h2>built with</h2>
+    <p class="stack-line pixel">{project.stack}</p>
+
+    {"credit" in project && <p class="credit">{project.credit}</p>}
+  </article>
+
+  <nav class="post-nav" aria-label="More projects">
+    <span>{previous && <a href={`/projects/${previous.slug}/`}>&lt;- {previous.title}</a>}</span>
+    <a href="/projects/">all projects</a>
+    <span>{next && <a href={`/projects/${next.slug}/`}>{next.title} -&gt;</a>}</span>
+  </nav>
+</PageShell>

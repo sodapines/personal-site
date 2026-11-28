@@ -4,18 +4,21 @@ import Base from "../layouts/Base.astro";
 interface Props {
   title?: string;
   description?: string;
+  image?: string;
+  type?: "website" | "article";
 }
 
-const { title, description } = Astro.props;
+const { title, description, image, type } = Astro.props;
 const path = Astro.url.pathname;
 ---
 
-<Base title={title} description={description}>
+<Base title={title} description={description} image={image} type={type}>
   <div class="page">
     <header class="page-header">
       <a class="home" href="/">sodapines</a>
       <nav aria-label="Main navigation">
         <a href="/">the island</a>
+        <a href="/projects/" aria-current={path.startsWith("/projects") ? "page" : undefined}>projects</a>
         <a href="/blog/" aria-current={path.startsWith("/blog") ? "page" : undefined}>blog</a>
       </nav>
     </header>

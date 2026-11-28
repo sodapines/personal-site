@@ -6,6 +6,7 @@
 
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { SectionId } from "../data/site";
 import { setSound, sfx, soundOn, unlock } from "./sound";
 
@@ -71,6 +72,78 @@ function place<T extends THREE.Object3D>(object: T, x: number, y: number, z: num
   object.position.set(x, y, z);
   object.rotation.y = rotateY;
   return object;
+}
+
+// marks a part that animates by itself, so merging keeps it separate
+function live<T extends THREE.Object3D>(object: T) {
+  object.userData.live = true;
+  return object;
+}
+
+function hasLive(object: THREE.Object3D) {
+  let found = false;
+  object.traverse((child) => {
+    if (child !== object && child.userData.live) found = true;
+  });
+  return found;
+}
+
+// merge every mesh under these objects into one mesh per material, as children of parent
+function bake(parent: THREE.Object3D, objects: THREE.Object3D[]) {
+  parent.updateMatrixWorld(true);
+  const toParent = parent.matrixWorld.clone().invert();
+  const buckets = new Map<THREE.Material, { pieces: THREE.BufferGeometry[]; shadows: boolean }>();
+  // plain painted surfaces only differ by colour, so their colour moves into the geometry
+  // and they all share one material
+  const painted = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.85, metalness: 0 });
+  const isPlain = (m: THREE.Material) =>
+    (m as THREE.MeshStandardMaterial).isMeshStandardMaterial && !(m as THREE.MeshStandardMaterial).vertexColors && !(m as THREE.MeshStandardMaterial).map;
+  for (const object of objects) {
+    let mergeable = true;
+    object.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      const isMesh = mesh.isMesh && !(child as THREE.InstancedMesh).isInstancedMesh;
+      if (!isMesh && !(child as THREE.Group).isGroup && !(child === object && (child as THREE.Object3D).type === "Object3D")) mergeable = false;
+      if (isMesh && (Array.isArray(mesh.material) || mesh.geometry.attributes.color || child.userData.keep)) mergeable = false;
+    });
+    if (!mergeable) continue;
+    object.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const original = mesh.material as THREE.Material;
+      const plain = isPlain(original);
+      const material = plain ? painted : original;
+      const piece = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+      for (const name of Object.keys(piece.attributes)) if (name !== "position" && name !== "normal") piece.deleteAttribute(name);
+      if (plain) {
+        const c = (original as THREE.MeshStandardMaterial).color;
+        const count = piece.attributes.position.count;
+        const colors = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) colors.set([c.r, c.g, c.b], i * 3);
+        piece.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+      }
+      piece.applyMatrix4(new THREE.Matrix4().multiplyMatrices(toParent, mesh.matrixWorld));
+      const bucket = buckets.get(material) ?? { pieces: [], shadows: false };
+      bucket.pieces.push(piece);
+      bucket.shadows ||= mesh.castShadow;
+      buckets.set(material, bucket);
+    });
+    object.removeFromParent();
+  }
+  for (const [material, { pieces, shadows }] of buckets) {
+    const merged = mergeGeometries(pieces);
+    if (merged) parent.add(solid(merged, material, shadows));
+  }
+}
+
+// merge everything under node except parts that animate by themselves (which get merged inside)
+function bakeTree(node: THREE.Object3D) {
+  const flat: THREE.Object3D[] = [];
+  for (const child of [...node.children]) {
+    if (child.userData.live || hasLive(child)) bakeTree(child);
+    else if (!child.userData.keep) flat.push(child);
+  }
+  bake(node, flat);
 }
 
 function wrapAngle(angle: number) {
@@ -149,11 +222,9 @@ function mushroom(size: number, cap: THREE.Material, stem: THREE.Material) {
   return group;
 }
 
-function mushrooms(count: number, seed: number) {
+function mushrooms(count: number, seed: number, cap = paint(0.85), stem = paint(0.7)) {
   const rand = random(seed);
   const group = new THREE.Group();
-  const cap = paint(0.85);
-  const stem = paint(0.7);
   for (let i = 0; i < count; i++) {
     const shroom = mushroom(0.6 + rand() * 0.7, cap, stem);
     shroom.rotation.z = (rand() - 0.5) * 0.4;
@@ -186,14 +257,14 @@ function bigPine() {
   const group = fir(4.2, 1.15, 4, paint(0.75), paint(0.42));
 
   // a star on top, turning slowly
-  const topper = place(new THREE.Group(), 0, 4.35, 0);
+  const topper = live(place(new THREE.Group(), 0, 4.35, 0));
   const shine = paint(1);
   topper.add(star(0.32, shine));
   topper.add(place(star(0.32, shine), 0, 0, 0, Math.PI / 2));
   group.add(topper);
 
   // a lantern hanging off the lowest branch, lighting the grass under it
-  const pivot = place(new THREE.Group(), 0.8, 1.0, 0.42);
+  const pivot = live(place(new THREE.Group(), 0.8, 1.0, 0.42));
   pivot.add(place(solid(new THREE.CylinderGeometry(0.008, 0.008, 0.4, 4), paint(0.2)), 0, -0.2, 0));
   const frame = paint(0.25);
   pivot.add(place(solid(new THREE.CylinderGeometry(0.06, 0.12, 0.08, 6), frame), 0, -0.43, 0));
@@ -316,7 +387,7 @@ function radio() {
   const group = new THREE.Group();
   group.add(place(solid(new RoundedBoxGeometry(1.2, 0.5, 0.85, 3, 0.05), paint(0.4)), 0, 0.25, 0));
 
-  const radioBox = place(new THREE.Group(), 0, 0.5, 0, 0.12);
+  const radioBox = live(place(new THREE.Group(), 0, 0.5, 0, 0.12));
   radioBox.add(place(solid(new RoundedBoxGeometry(1.36, 0.74, 0.46, 4, 0.1), paint(0.9)), 0, 0.37, 0));
   const ring = new THREE.TorusGeometry(0.21, 0.025, 8, 28);
   const speaker = new THREE.CylinderGeometry(0.2, 0.2, 0.05, 28);
@@ -339,7 +410,7 @@ function radio() {
   [-0.14, 0.14].forEach((x) => radioBox.add(place(solid(knob, paint(0.25)), x, 0.73, 0.08)));
   const handle = place(solid(new THREE.TorusGeometry(0.44, 0.04, 8, 24, Math.PI), paint(0.3)), 0, 0.74, -0.05);
   radioBox.add(handle);
-  const antenna = place(new THREE.Group(), 0.55, 0.74, -0.12);
+  const antenna = live(place(new THREE.Group(), 0.55, 0.74, -0.12));
   antenna.rotation.z = -0.45;
   antenna.add(place(solid(new THREE.CylinderGeometry(0.012, 0.018, 1.0, 6), paint(0.8)), 0, 0.5, 0));
   antenna.add(place(solid(new THREE.SphereGeometry(0.04, 8, 6), paint(0.8)), 0, 1.0, 0));
@@ -360,6 +431,7 @@ function radio() {
     if (i !== 1) note.add(flag);
     // floating notes are decoration: pointing at them shouldn't pick up the radio
     note.userData.noPick = true;
+    live(note);
     group.add(note);
     return note;
   });
@@ -447,7 +519,7 @@ function bird() {
   const tail = place(solid(new THREE.BoxGeometry(0.16, 0.025, 0.08), feathers), -0.2, 0.17, 0);
   tail.rotation.z = 0.5;
   group.add(tail);
-  const head = place(new THREE.Group(), 0.12, 0.25, 0);
+  const head = live(place(new THREE.Group(), 0.12, 0.25, 0));
   head.add(solid(new THREE.SphereGeometry(0.085, 14, 10), feathers));
   const beak = place(solid(new THREE.ConeGeometry(0.03, 0.09, 8), paint(0.95)), 0.1, -0.01, 0);
   beak.rotation.z = -Math.PI / 2;
@@ -471,7 +543,7 @@ function mailbox() {
   lid.rotateX(-Math.PI / 2);
   stand.add(place(solid(lid, box), 0, 1.57, 0));
   // the flag's up: there's mail
-  const flag = place(new THREE.Group(), 0.28, 1.35, -0.2);
+  const flag = live(place(new THREE.Group(), 0.28, 1.35, -0.2));
   flag.add(place(solid(new THREE.BoxGeometry(0.03, 0.62, 0.03), paint(0.3)), 0, 0.2, 0));
   flag.add(place(solid(new THREE.BoxGeometry(0.03, 0.17, 0.26), paint(0.85)), 0, 0.43, 0.13));
   stand.add(flag);
@@ -479,7 +551,7 @@ function mailbox() {
   letter.rotation.x = -0.35;
   stand.add(letter);
 
-  const robin = place(bird(), 0, 1.83, -0.1, Math.PI / 2);
+  const robin = live(place(bird(), 0, 1.83, -0.1, Math.PI / 2));
   stand.add(robin);
   group.add(stand);
 
@@ -541,6 +613,7 @@ const ditherShader = {
 
     // a pool of light around the cursor; everything else fades into sparse dots
     uniform float uSoft;
+    uniform float uReveal;
     float vignette(vec2 uv) {
       vec2 d = (uv - uLight) * vec2(uSize.x / uSize.y, 1.0);
       float light = 1.0 - smoothstep(0.12, 0.82, length(d));
@@ -644,7 +717,10 @@ const ditherShader = {
         if (focusing) ink = edges(tFocus, tFocusDepth, vUv, false);
         if (!gone) ink = max(ink, edges(tScene, tDepth, vUv, grain));
       }
-      gl_FragColor = vec4(mix(result, uInk, ink), 1.0);
+      result = mix(result, uInk, ink);
+      // on arrival, the island appears dot by dot
+      if (hash(px * 0.91 + 7.0) >= uReveal) result = uInk;
+      gl_FragColor = vec4(result, 1.0);
     }
   `,
 };
@@ -669,7 +745,8 @@ export function startGrove(sections: readonly Section[]) {
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = gray(0);
+  const black = gray(0);
+  scene.background = black;
   // an isometric-style camera: no perspective, like a diorama on a table
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 110);
   const target = new THREE.WebGLRenderTarget(1, 1, {
@@ -703,6 +780,7 @@ export function startGrove(sections: readonly Section[]) {
       uYaw: { value: 0 },
       uLight: { value: new THREE.Vector2(0.5, 0.52) },
       uSoft: { value: 0 },
+      uReveal: { value: 0 },
     },
     depthTest: false,
     depthWrite: false,
@@ -718,7 +796,9 @@ export function startGrove(sections: readonly Section[]) {
   spot.position.set(-6, 16, 9);
   spot.target.position.set(0, 0, 0);
   spot.castShadow = true;
-  spot.shadow.mapSize.set(2048, 2048);
+  // phones start with a smaller shadow map; it's plenty at their size
+  const shadowSize = window.innerWidth < 760 ? 1024 : 2048;
+  spot.shadow.mapSize.set(shadowSize, shadowSize);
   Object.assign(spot.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 50 });
   spot.shadow.camera.updateProjectionMatrix();
   spot.shadow.bias = -0.0005;
@@ -750,6 +830,16 @@ export function startGrove(sections: readonly Section[]) {
   scene.add(pool);
 
   const rand = random(39);
+
+  // static decoration, merged into a few meshes once everything is placed
+  const decorItems: THREE.Object3D[] = [];
+  function decor<T extends THREE.Object3D>(object: T) {
+    scene.add(object);
+    decorItems.push(object);
+    return object;
+  }
+  const shroomCap = paint(0.85);
+  const shroomStem = paint(0.7);
 
   // ---------------------------------------------------------------- the island
 
@@ -870,10 +960,10 @@ export function startGrove(sections: readonly Section[]) {
     const water = solid(new THREE.CircleGeometry(POND_RADIUS * 0.9, 40), paint(0.1, false), false);
     water.rotation.x = -Math.PI / 2;
     const waterY = groundY(POND.x, POND.y) + 0.13;
-    scene.add(place(water, POND.x, waterY, POND.y));
+    decor(place(water, POND.x, waterY, POND.y));
     const pad = solid(new THREE.CircleGeometry(0.17, 20, 0.4, TAU - 0.5), paint(0.6), false);
     pad.rotation.x = -Math.PI / 2;
-    scene.add(place(pad, POND.x - 0.2, waterY + 0.01, POND.y + 0.15));
+    decor(place(pad, POND.x - 0.2, waterY + 0.01, POND.y + 0.15));
     const reed = new THREE.ConeGeometry(0.03, 0.55, 5);
     const reedPaint = paint(0.2);
     [0.6, 1.1, 1.5, 4.2].forEach((angle, i) => {
@@ -881,7 +971,7 @@ export function startGrove(sections: readonly Section[]) {
       const z = POND.y + Math.sin(angle) * POND_RADIUS * 0.95;
       const stalk = solid(reed, reedPaint);
       stalk.rotation.z = (i - 1.5) * 0.12;
-      scene.add(place(stalk, x, groundY(x, z) + 0.25, z));
+      decor(place(stalk, x, groundY(x, z) + 0.25, z));
     });
   }
 
@@ -893,7 +983,7 @@ export function startGrove(sections: readonly Section[]) {
     const x = p.x + (i % 2 ? 0.14 : -0.14);
     const pebble = solid(stone, stonePaint, false);
     pebble.scale.set(0.24 + rand() * 0.06, 1, 0.2 + rand() * 0.05);
-    scene.add(place(pebble, x, groundY(x, p.y) + 0.035, p.y, rand() * 3));
+    decor(place(pebble, x, groundY(x, p.y) + 0.035, p.y, rand() * 3));
   }
 
   // the six things
@@ -922,6 +1012,7 @@ export function startGrove(sections: readonly Section[]) {
     const hitbox = new THREE.Mesh(new THREE.BoxGeometry(size.x, size.y, size.z), new THREE.MeshBasicMaterial({ visible: false }));
     hitbox.position.copy(group.worldToLocal(center.clone()));
     hitbox.userData.thing = section.id;
+    hitbox.userData.keep = true;
     // a slim box around the post and boards, not the mushrooms beside it
     hitbox.scale.set(0.55, 0.9, 0.55);
     group.add(hitbox);
@@ -1019,14 +1110,16 @@ export function startGrove(sections: readonly Section[]) {
         ring.rotation.z = Math.PI / 2;
         wood.add(place(ring, side * 0.655, 0, 0));
       });
-      wood.add(place(mushrooms(2, 21), 0.2, 0.12, 0.05));
-      scene.add(wood);
+      wood.add(place(mushrooms(2, 21, shroomCap, shroomStem), 0.2, 0.12, 0.05));
+      decor(wood);
     }
     for (let i = 0; i < 2; i++) {
       const where = freeSpot(0.7);
       if (!where) continue;
-      const patch = place(mushrooms(2 + Math.floor(rand() * 3), 100 + i), where.x, groundY(where.x, where.y), where.y);
-      scene.add(patch);
+      const patch = place(mushrooms(2 + Math.floor(rand() * 3), 100 + i, shroomCap, shroomStem), where.x, groundY(where.x, where.y), where.y);
+      // the poke-able one stays separate so it can squash
+      if (i === 0) scene.add(patch);
+      else decor(patch);
       // the first patch can be poked. it does nothing. it just goes boing
       if (i === 0) shroom = patch;
     }
@@ -1037,7 +1130,7 @@ export function startGrove(sections: readonly Section[]) {
       if (!where) continue;
       const stone = solid(rock, rockPaint);
       stone.scale.set(0.14 + rand() * 0.16, 0.09 + rand() * 0.08, 0.12 + rand() * 0.14);
-      scene.add(place(stone, where.x, groundY(where.x, where.y) + 0.03, where.y, rand() * 6));
+      decor(place(stone, where.x, groundY(where.x, where.y) + 0.03, where.y, rand() * 6));
     }
     const blade = new THREE.ConeGeometry(0.05, 0.32, 5);
     const grass = paint(0.3);
@@ -1047,7 +1140,7 @@ export function startGrove(sections: readonly Section[]) {
       for (let b = 0; b < 4; b++) {
         const leaf = solid(blade, grass);
         leaf.rotation.set((rand() - 0.5) * 0.6, 0, (b - 1.5) * 0.3);
-        scene.add(place(leaf, where.x + (b - 1.5) * 0.05, groundY(where.x, where.y) + 0.13, where.y + (rand() - 0.5) * 0.08));
+        decor(place(leaf, where.x + (b - 1.5) * 0.05, groundY(where.x, where.y) + 0.13, where.y + (rand() - 0.5) * 0.08));
       }
     }
   }
@@ -1108,6 +1201,23 @@ export function startGrove(sections: readonly Section[]) {
   seaPlane.rotation.x = -Math.PI / 2;
   seaPlane.position.y = -7;
   scene.add(seaPlane);
+
+  // ---------------------------------------------------------------- merging
+  // drawing hundreds of small pieces one by one is what costs the most, so anything
+  // that doesn't move on its own is merged into one mesh per material
+  bake(scene, decorItems);
+  for (const islet of islets) bakeTree(islet.group);
+  for (const thing of things) {
+    bakeTree(thing.group);
+    thing.paints = [];
+    thing.group.traverse((child) => {
+      const material = (child as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+      if ((child as THREE.Mesh).isMesh && material?.isMeshStandardMaterial && !thing.paints.some((p) => p.material === material)) {
+        thing.paints.push({ material, base: material.color.clone() });
+      }
+    });
+  }
+  for (const piece of scenery) bakeTree(piece.tree);
 
   // fireflies drifting low over the grass
   const flies = Array.from({ length: 14 }, () => {
@@ -1185,6 +1295,33 @@ export function startGrove(sections: readonly Section[]) {
   let width = 1;
   let height = 1;
 
+  // name tags that would overlap nudge each other upward, easing so they don't jump
+  const placed: { tag: HTMLButtonElement; x: number; y: number }[] = [];
+  const tagSize = new Map<HTMLButtonElement, { w: number; h: number }>();
+  const tagNudge = new Map<HTMLButtonElement, number>();
+  function measureTags() {
+    for (const tag of tags.values()) tagSize.set(tag, { w: tag.offsetWidth, h: tag.offsetHeight });
+  }
+  function spreadTags(dt: number) {
+    // the one lowest on screen keeps its spot; ones above it move up out of the way
+    const order = [...placed].sort((a, b) => b.y - a.y);
+    const settled: { left: number; right: number; top: number; bottom: number }[] = [];
+    for (const item of order) {
+      const { w, h } = tagSize.get(item.tag) ?? { w: 80, h: 22 };
+      let bottom = item.y;
+      for (let pass = 0; pass < 6; pass++) {
+        const hit = settled.find((r) => item.x - w / 2 < r.right + 4 && item.x + w / 2 > r.left - 4 && bottom > r.top - 3 && bottom - h < r.bottom + 3);
+        if (!hit) break;
+        bottom = hit.top - 3;
+      }
+      settled.push({ left: item.x - w / 2, right: item.x + w / 2, top: bottom - h, bottom });
+      const want = bottom - item.y;
+      const nudge = (tagNudge.get(item.tag) ?? want) + (want - (tagNudge.get(item.tag) ?? want)) * (1 - Math.exp(-dt * 10));
+      tagNudge.set(item.tag, nudge);
+      item.tag.style.transform = `translate(${item.x.toFixed(1)}px, ${(item.y + nudge).toFixed(1)}px) translate(-50%, -100%)`;
+    }
+  }
+
   function resize() {
     width = window.innerWidth;
     height = window.innerHeight;
@@ -1192,7 +1329,8 @@ export function startGrove(sections: readonly Section[]) {
     // each dither dot is a whole number of screen pixels, about 2 css px wide
     // finer on phones, where 2px dots leave too few to draw the island with
     const narrow = width < 760;
-    const dot = Math.max(2, Math.round((narrow ? 1.25 : 2) * dpr));
+    // slower devices (see "quality" below) get slightly bigger dots, so fewer pixels to draw
+    const dot = Math.max(2, Math.round((narrow ? 1.25 : 2) * dpr)) + (2 - quality);
     post.uniforms.uSoft.value = narrow ? 1 : 0;
     const w = Math.max(1, Math.round((width * dpr) / dot));
     const h = Math.max(1, Math.round((height * dpr) / dot));
@@ -1207,6 +1345,7 @@ export function startGrove(sections: readonly Section[]) {
     Object.assign(camera, { left: -halfHeight * aspect, right: halfHeight * aspect, top: halfHeight, bottom: -halfHeight });
     camera.updateProjectionMatrix();
     framePanel();
+    measureTags();
   }
 
   // shift the picture so whatever is lifted sits beside the panel, not under it
@@ -1570,10 +1709,64 @@ export function startGrove(sections: readonly Section[]) {
   });
   document.documentElement.addEventListener("pointerleave", () => (cursor.active = false));
 
+  let revealStart = -1;
+
+  // ---------------------------------------------------------------- quality
+  // if frames keep taking too long, step down once or twice and stay there:
+  // 2 = full, 1 = slightly bigger dots and a smaller shadow map, 0 = bigger dots, no shadows
+  const params = new URLSearchParams(location.search);
+  const fixedQuality = params.has("quality") ? Number(params.get("quality")) : params.has("snapshot") ? 2 : null;
+  let quality = fixedQuality ?? 2;
+  const slow: number[] = [];
+  let settleUntil = performance.now() + 2500;
+
+  function watchSpeed(seconds: number) {
+    if (fixedQuality !== null || quality === 0 || document.hidden) return;
+    const now = performance.now();
+    // ignore the first moments (shaders compiling) and long pauses (tab switches)
+    if (now < settleUntil || seconds > 0.25) return;
+    slow.push(seconds);
+    if (slow.length < 90) return;
+    const average = slow.reduce((a, b) => a + b, 0) / slow.length;
+    slow.length = 0;
+    if (average < 0.026) return;
+    quality -= 1;
+    settleUntil = now + 1500;
+    if (quality === 1) {
+      spot.shadow.mapSize.set(1024, 1024);
+      spot.shadow.map?.dispose();
+      spot.shadow.map = null;
+    } else {
+      spot.castShadow = false;
+    }
+    resize();
+  }
+  // ?fps shows how hard each frame is working, in the corner
+  const frames: number[] = [];
+  const stats = new URLSearchParams(location.search).has("fps") ? document.createElement("div") : null;
+  if (stats) {
+    stats.className = "pixel";
+    Object.assign(stats.style, { position: "fixed", left: "8px", top: "8px", zIndex: "9", background: "#0d110e", color: "#e6e2cc", padding: "2px 6px" });
+    document.body.append(stats);
+  }
+  // ?snapshot hides the labels and text, for making the link preview picture
+  const snapshot = new URLSearchParams(location.search).has("snapshot");
+  if (snapshot) root.classList.add("snapshot");
+
   function frame(timestamp: number) {
     timer.update(timestamp);
-    const dt = Math.min(timer.getDelta(), 0.05);
+    const raw = timer.getDelta();
+    const dt = Math.min(raw, 0.05);
+    watchSpeed(raw);
     const time = timer.getElapsed();
+
+    // first frame drawn: drop the loading text and dissolve the island in
+    if (revealStart < 0) {
+      revealStart = time;
+      root.classList.add("grove-ready");
+    }
+    const revealed = reducedMotion || snapshot ? 1 : Math.min(1, (time - revealStart) / 1.3);
+    post.uniforms.uReveal.value = revealed >= 1 ? 1.01 : revealed * revealed * (3 - 2 * revealed);
     const ease = 1 - Math.exp(-dt * (reducedMotion ? 14 : 4.5));
 
     // drift slowly when nobody's touching anything
@@ -1606,6 +1799,7 @@ export function startGrove(sections: readonly Section[]) {
 
     // lift whatever is pointed at, and float whatever was picked up
     const pointed = hovered ?? menuHovered;
+    placed.length = 0;
     for (const thing of things) {
       const isOpen = thing.id === opened;
       if (thing.carried) {
@@ -1651,11 +1845,10 @@ export function startGrove(sections: readonly Section[]) {
       // keep its name tag floating just above it
       const tag = tags.get(thing.id)!;
       anchor.set(thing.group.position.x, thing.topY + thing.group.position.y + 0.25, thing.group.position.z).project(camera);
-      const x = (anchor.x * 0.5 + 0.5) * width;
-      const y = (-anchor.y * 0.5 + 0.5) * height;
-      tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+      placed.push({ tag, x: (anchor.x * 0.5 + 0.5) * width, y: (-anchor.y * 0.5 + 0.5) * height });
       tag.classList.toggle("hot", thing.id === pointed);
     }
+    spreadTags(dt);
     for (const button of menuButtons) button.classList.toggle("hot", button.dataset.open === hovered);
 
     if (!reducedMotion) {
@@ -1707,6 +1900,8 @@ export function startGrove(sections: readonly Section[]) {
 
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
+    const mainCalls = renderer.info.render.calls;
+    const mainTriangles = renderer.info.render.triangles;
 
     focusAmount += ((opened ? 1 : 0) - focusAmount) * (1 - Math.exp(-dt * (reducedMotion ? 20 : 3.2)));
     if (!opened && focusAmount < 0.002) {
@@ -1737,10 +1932,18 @@ export function startGrove(sections: readonly Section[]) {
       camera.layers.set(0);
       spot.shadow.camera.layers.set(0);
       renderer.setClearColor(0x000000, 1);
-      scene.background = gray(0);
+      scene.background = black;
     }
     renderer.setRenderTarget(null);
     renderer.render(postScene, postCamera);
+
+    if (stats) {
+      frames.push(dt * 1000);
+      if (frames.length > 60) frames.shift();
+      const avg = frames.reduce((a, b) => a + b, 0) / frames.length;
+      stats.textContent = `${avg.toFixed(1)} ms · ${mainCalls} draws · ${(mainTriangles / 1000).toFixed(1)}k tris · ${target.width}x${target.height} · quality ${quality}`;
+      document.title = stats.textContent;
+    }
   }
 
   window.addEventListener("resize", resize);

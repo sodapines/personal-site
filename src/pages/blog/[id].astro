@@ -14,9 +14,13 @@ export async function getStaticPaths() {
 
 const { post, older, newer } = Astro.props;
 const { Content } = await render(post);
+
+// the post's opening, cut at a word, for link previews
+const opening = (post.body ?? "").trim().split("\n")[0].replace(/[*_#>`]/g, "");
+const summary = opening.length > 160 ? `${opening.slice(0, 160).replace(/\s+\S*$/, "")}...` : opening;
 ---
 
-<PageShell title={post.data.title}>
+<PageShell title={post.data.title} description={summary} type="article">
   <article>
     <p class="pixel"><time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time></p>
     <h1>{post.data.title}</h1>

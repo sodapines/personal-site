@@ -6,15 +6,23 @@ import "../styles/global.css";
 interface Props {
   title?: string;
   description?: string;
+  /** the picture shown when the page is shared; defaults to the island */
+  image?: string;
+  type?: "website" | "article";
   bodyClass?: string;
 }
 
 const {
   title,
-  description = "sodapines is a quiet home base for writing, updates, and small experiments by kzen.",
+  description = "kzen's corner of the internet: a little floating island of projects, writing, and VOCALOID.",
+  image = "/og.png",
+  type = "website",
   bodyClass,
 } = Astro.props;
 const path = Astro.url.pathname;
+const fullTitle = title ? `${title} · sodapines` : "sodapines";
+const pageUrl = new URL(path, Astro.site);
+const imageUrl = new URL(image, Astro.site);
 ---
 
 <!doctype html>
@@ -23,13 +31,26 @@ const path = Astro.url.pathname;
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
-    <link rel="canonical" href={new URL(path, Astro.site)} />
+    <link rel="canonical" href={pageUrl} />
+    <meta name="theme-color" content="#0d110e" />
+
+    <!-- what shows up when a link is shared (Discord, iMessage, LinkedIn, ...) -->
+    <meta property="og:site_name" content="sodapines" />
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={pageUrl} />
+    <meta property="og:image" content={imageUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={imageUrl} />
     <link
       rel="icon"
       type="image/svg+xml"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect width='8' height='8' fill='%230d110e'/%3E%3Cpath fill='%23e6e2cc' d='M3 1h2v1h1v1H5v1h2v1H5v1H3V5H1V4h2V3H2V2h1z'/%3E%3C/svg%3E"
     />
-    <title>{title ? `${title} · sodapines` : "sodapines"}</title>
+    <title>{fullTitle}</title>
     <slot name="head" />
   </head>
   <body class={bodyClass}>
