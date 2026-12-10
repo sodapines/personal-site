@@ -1,4 +1,4 @@
-# sodapines.dev
+# sdp.moe
 
 A small personal website for kzen / sodapines, built with [Astro](https://astro.build).
 
@@ -53,7 +53,7 @@ Pushing to `main` deploys the site through GitHub Actions.
 
 ## Checking performance
 
-Add `?fps` to the address (e.g. `sodapines.dev/?fps`) to see frame time, draw calls, and the quality level in the corner.
+Add `?fps` to the address (e.g. `sdp.moe/?fps`) to see frame time, draw calls, and the quality level in the corner.
 If frames keep taking longer than about 26 ms, the island steps down on its own (bigger dots, then no shadows).
 `?quality=0`, `1`, or `2` forces a level.
 
