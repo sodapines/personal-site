@@ -1,0 +1,63 @@
+---
+// the site's name: the pixel pine, "sdp.moe", and sodapines in katakana under it.
+// it takes its colors from the page's track (--color, --deep); size it with --wordmark-size
+// (the name's font size) and --pine-px (how big each of the pine's pixels is)
+import { pine } from "../data/pine";
+---
+
+<span class="wordmark">
+  <svg class="wordmark-pine" viewBox={`0 0 ${pine[0].length} ${pine.length}`} shape-rendering="crispEdges" aria-hidden="true">
+    {pine.flatMap((row, y) => [...row].map((cell, x) => (cell === "#" ? <rect x={x} y={y} width="1" height="1" /> : null)))}
+  </svg>
+  <span class="wordmark-words">
+    <span class="wordmark-name">sdp<span class="wordmark-tld">.moe</span></span>
+    <span class="wordmark-kana" lang="ja" aria-hidden="true">ソーダパインズ</span>
+  </span>
+</span>
+
+<style>
+  .wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--pine-px, 3px) * 4);
+    font-size: var(--wordmark-size, 28px);
+    line-height: 1;
+  }
+
+  .wordmark-pine {
+    flex: none;
+    width: calc(var(--pine-px, 3px) * 13);
+    height: calc(var(--pine-px, 3px) * 12);
+    fill: var(--color);
+    transition: fill 0.4s;
+  }
+
+  .wordmark-words {
+    display: flex;
+    flex-direction: column;
+    gap: 0.16em;
+  }
+
+  .wordmark-name {
+    font-family: var(--display);
+    font-size: 1em;
+    font-weight: 400;
+    line-height: 1;
+    color: inherit;
+  }
+
+  .wordmark-tld {
+    color: var(--deep);
+    transition: color 0.4s;
+  }
+
+  .wordmark-kana {
+    font-family: var(--round);
+    font-size: 0.36em;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.24em;
+    color: var(--deep);
+    transition: color 0.4s;
+  }
+</style>

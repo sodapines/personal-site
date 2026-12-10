@@ -53,15 +53,16 @@ body.ss-page ::selection {
 .ss-top {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 16px;
+  align-items: center;
+  gap: 2px 20px;
 }
 
 .ss-logo {
-  font-family: var(--display);
-  font-size: 26px;
+  --wordmark-size: 30px;
+  --pine-px: 3px;
+  margin: 0;
   font-weight: 400;
-  line-height: 1.2;
+  line-height: 1;
 }
 
 .ss-tagline {
@@ -376,6 +377,62 @@ html.ss-live .ss {
   overflow: clip;
 }
 
+/* light behind the cover: a soft wash of the track's color, and dots that crowd closer
+   together near the cover, like the dither the covers are drawn in */
+@property --glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --glow-x {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+.ss-glow {
+  display: none;
+}
+
+html.ss-live .ss-glow {
+  --glow: var(--color);
+  --glow-x: calc(var(--stage-left) + var(--jacket) / 2);
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: radial-gradient(
+    ellipse 52cqw 70cqh at var(--glow-x) 44%,
+    color-mix(in srgb, var(--glow) 18%, transparent),
+    transparent 70%
+  );
+  pointer-events: none;
+  transition:
+    --glow 0.4s,
+    --glow-x 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+html.ss-live .ss-glow::before,
+html.ss-live .ss-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, var(--glow) 0 1.5px, transparent 2px);
+  background-size: 12px 12px;
+  opacity: 0.4;
+}
+
+/* a sparse grid reaching wide, and one between its dots close to the cover */
+html.ss-live .ss-glow::before {
+  mask-image: radial-gradient(ellipse 44cqw 60cqh at var(--glow-x) 44%, #000 30%, transparent 100%);
+}
+
+html.ss-live .ss-glow::after {
+  background-position: 6px 6px;
+  mask-image: radial-gradient(ellipse 28cqw 40cqh at var(--glow-x) 44%, #000 35%, transparent 100%);
+}
+
 /* the track's name in Japanese, huge and faint behind everything */
 html.ss-live .ss-watermark {
   display: block;
@@ -428,6 +485,8 @@ html.ss-live .ss-sound {
 html.ss-live .ss-stage {
   display: flex;
   position: absolute;
+  /* above the list, so a cover flying out of it passes over the rows */
+  z-index: 2;
   top: 96px;
   bottom: 48px;
   left: var(--stage-left);
@@ -539,7 +598,8 @@ html.ss-live .ss-wheel {
   top: 88px;
   right: clamp(24px, 6cqw, 100px);
   bottom: 64px;
-  left: 53%;
+  left: 51%;
+  z-index: 1;
   margin: 0;
   transition:
     opacity 0.3s,
@@ -553,13 +613,16 @@ html.ss-live .ss-wheel ol {
   height: 100%;
 }
 
+/* the rows sit on a curve: each one is set back (--x), turned (--r) and shrunk (--s) a
+   little more the further it is from the selected one, like spokes of a wheel */
 html.ss-live .ss-wheel li {
   position: absolute;
   top: var(--center, 40%);
   left: 0;
   right: var(--x, 0px);
   opacity: max(var(--o, 1), var(--hover, 0));
-  transform: translate(var(--x, 0px), calc(var(--y, 0px) - 50%));
+  transform: translate(var(--x, 0px), calc(var(--y, 0px) - 50%)) rotate(var(--r, 0deg)) scale(var(--s, 1));
+  transform-origin: 0 50%;
 }
 
 html.ss-ready .ss-wheel li {
@@ -671,6 +734,8 @@ html.ss-live .ss-hint {
 /* the opened section: a white card that slides in where the list was */
 html.ss-live .ss-card {
   position: absolute;
+  /* over the list as it fades, and over the row it unfolds out of */
+  z-index: 3;
   top: 104px;
   right: clamp(24px, 4cqw, 64px);
   left: calc(var(--stage-left) + min(380px, 28cqw) + 64px);
@@ -753,6 +818,22 @@ html.ss-open .ss-card {
     visibility 0s;
 }
 
+/* opening or closing (select.ts): the left side jumps to its new layout and the script
+   glides it there from the old one, so its own transitions wait */
+html.ss-morphing .ss-jacket,
+html.ss-morphing .ss-title,
+html.ss-morphing .ss-stage {
+  transition: none;
+}
+
+/* unfolding out of a row (select.ts): the script draws the card's way in instead */
+html.ss-unfolding .ss-card {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
 /* leaving for the island: the page fades to its night color first */
 html.ss-leaving .ss::after {
   content: "";
@@ -816,7 +897,8 @@ html.ss-leaving .ss::after {
     overflow: visible;
   }
 
-  html.ss-live .ss-watermark {
+  html.ss-live .ss-watermark,
+  html.ss-live .ss-glow {
     display: none;
   }
 
@@ -826,7 +908,8 @@ html.ss-leaving .ss::after {
   }
 
   html.ss-live .ss-logo {
-    font-size: 22px;
+    --wordmark-size: 24px;
+    --pine-px: 2px;
   }
 
   html.ss-live .ss-sound {

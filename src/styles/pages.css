@@ -52,9 +52,11 @@ body.inner ::selection {
 }
 
 .page-home {
-  font-family: var(--display);
-  font-size: 24px;
-  line-height: 1.2;
+  --wordmark-size: 24px;
+  --pine-px: 2px;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
   color: var(--text);
   text-decoration: none;
 }

@@ -6,6 +6,7 @@ import "@fontsource/m-plus-rounded-1c/400.css";
 import "@fontsource/m-plus-rounded-1c/700.css";
 import "../styles/pages.css";
 import Base from "../layouts/Base.astro";
+import Wordmark from "./Wordmark.astro";
 import { secret, sections, type SectionId } from "../data/site";
 
 interface Props {
@@ -28,7 +29,7 @@ const palette = `:root{--color:${colors.color};--tint:${colors.tint};--deep:${co
 
   <div class="page">
     <header class="page-header">
-      <a class="page-home" href="/">sdp.moe</a>
+      <a class="page-home" href="/"><Wordmark /></a>
       <nav aria-label="Main navigation">
         <a href="/">home</a>
         <a href="/projects/" aria-current={path.startsWith("/projects") ? "page" : undefined}>projects</a>

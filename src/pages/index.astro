@@ -7,6 +7,7 @@ import "@fontsource/m-plus-rounded-1c/400.css";
 import "@fontsource/m-plus-rounded-1c/700.css";
 import "../styles/select.css";
 import { getCollection } from "astro:content";
+import Wordmark from "../components/Wordmark.astro";
 import Base from "../layouts/Base.astro";
 import {
   aboutMe,
@@ -52,10 +53,11 @@ const colors = Object.fromEntries(tracks.map((track) => [track.id, [track.color,
 
   <canvas class="ss-drift" aria-hidden="true"></canvas>
   <div class="ss">
+    <div class="ss-glow" aria-hidden="true"></div>
     <p class="ss-watermark" lang="ja" aria-hidden="true">{first.kana}</p>
 
     <header class="ss-top">
-      <h1 class="ss-logo">sdp.moe</h1>
+      <h1 class="ss-logo"><Wordmark /></h1>
       <p class="ss-tagline">kzen's corner of the internet</p>
       <button class="ss-sound" type="button" aria-pressed="true">sound on</button>
     </header>

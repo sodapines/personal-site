@@ -38,6 +38,7 @@ The filename becomes the URL, so `my-post.md` lives at `/blog/my-post/`.
 - `src/pages/projects/` - the projects list and one page per project (their words live in `src/data/site.ts`)
 - `public/projects/` - the dithered project screenshots; `public/og.png` - the picture shown when the site is shared
 - `src/components/PageShell.astro` and `src/styles/pages.css` - header, footer, and look for the blog, project, and 404 pages
+- `src/components/Wordmark.astro` - the site's name: the pixel pine (`src/data/pine.ts`), "sdp.moe", and ソーダパインズ, in the page's track colors
 - `src/layouts/Base.astro` - `<head>` and fonts
 - `src/styles/global.css` - styling for the island page. `--ink`, `--paper`, and `--accent` also color the island itself
 - `public/` - images and other files served as they are
@@ -60,6 +61,10 @@ On the big layout the cover turns: `public/jackets/turn/<id>.png` is an animated
 the thing still), then step `window.pose.turn` from 0 to 2π, screenshotting each frame. Each animation is cropped
 to everything the thing covers over the whole turn, so it spins in place. With reduced motion turned on, the
 cover stays still and the dots don't drift.
+
+Picking a track flies its little cover out of the list into the big one, and opening it unfolds the card
+out of its row. The rows sit on a curve (the `radius` in `layout()` in `select.ts`), and a dotted glow in the
+track's color sits behind the cover (`.ss-glow` in `select.css`).
 
 On big windows the whole song select is laid out at laptop size and scaled up by `--k` (1 to 1.6) to fill the
 window, so sizes in `select.css` use `cqw`/`cqh` (the scaled box) rather than `vw`/`vh`.

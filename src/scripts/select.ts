@@ -70,6 +70,8 @@ export function startSelect() {
     const below = 4 * step + lift + 32;
     wheel.style.setProperty("--center", `${Math.max(above, (height - above - below) / 2 + above)}px`);
     const fade = [1, 0.72, 0.46, 0.28, 0.16, 0];
+    // the gentle curve the rows sit on: a wide circle whose middle is off to the right
+    const radius = 900;
     const next = rows.map((_, index) => (index < count ? offsetOf(index) : 0));
     let jumped = false;
     rows.forEach((row, index) => {
@@ -79,8 +81,12 @@ export function startSelect() {
       const wrapped = Math.abs(offset - offsets[index]) > 1;
       jumped ||= wrapped;
       row.classList.toggle("jump", wrapped);
-      row.style.setProperty("--y", `${offset * step + Math.sign(offset) * lift}px`);
-      row.style.setProperty("--x", `${Math.abs(offset) * 24}px`);
+      const y = Math.min(radius * 0.95, Math.abs(offset * step + Math.sign(offset) * lift));
+      const angle = Math.asin(y / radius);
+      row.style.setProperty("--y", `${Math.sign(offset) * y}px`);
+      row.style.setProperty("--x", `${(Math.abs(offset) * 10 + radius - Math.sqrt(radius * radius - y * y)).toFixed(1)}px`);
+      row.style.setProperty("--r", `${(-Math.sign(offset) * angle * 0.15 * (180 / Math.PI)).toFixed(2)}deg`);
+      row.style.setProperty("--s", String(1 - Math.abs(offset) * 0.03));
       row.style.setProperty("--o", String(fade[Math.abs(offset)]));
       row.style.zIndex = String(10 - Math.abs(offset));
       row.style.visibility = offset > 4 ? "hidden" : "";
@@ -108,20 +114,127 @@ export function startSelect() {
     stage.watermark.textContent = "watermark" in track ? track.watermark : track.kana;
   }
 
+  const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+  const moving = () => !still.matches && !narrow.matches;
+  // the song select is scaled up on big screens; this turns screen pixels into its own
+  const scale = () => page.getBoundingClientRect().width / page.offsetWidth || 1;
+
   function select(index: number, quiet = false) {
     const next = (index + count) % count;
     if (next === selected && !quiet) return;
+    // where the new track's little cover is right now, before the list moves
+    const from = links[next].querySelector("img")!.getBoundingClientRect();
     selected = next;
     paint(selected);
     layout();
     if (quiet) return;
     sfx.tick();
-    if (!still.matches) {
-      stage.art.animate([{ transform: "scale(0.97)", opacity: 0.7 }, { transform: "none", opacity: 1 }], {
-        duration: 170,
-        easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
-      });
+    if (moving() && !opened) fly(from);
+  }
+
+  // the big cover grows out of the little one in the list, and the words fade up under it
+  let flight: Animation[] = [];
+  function fly(from: DOMRect) {
+    // a quick spin starts a new flight before the last one lands: measure from where it ends
+    flight.forEach((animation) => animation.cancel());
+    const k = scale();
+    const to = stage.jacket.getBoundingClientRect();
+    const size = stage.jacket.offsetWidth * k;
+    const dx = (from.left + from.width / 2 - (to.left + to.width / 2)) / k;
+    const dy = (from.top + from.height / 2 - (to.top + to.height / 2)) / k;
+    flight = [
+      stage.jacket.animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px) scale(${from.width / size})`, opacity: 0.85 },
+          { transform: "rotate(-2deg)", opacity: 1 },
+        ],
+        { duration: 360, easing: EASE },
+      ),
+      ...[stage.number, stage.title, stage.kana, stage.blurb].map((part, i) =>
+        part.animate([{ transform: "translateY(8px)", opacity: 0 }, { transform: "none", opacity: 1 }], {
+          duration: 260,
+          delay: 60 + i * 30,
+          easing: EASE,
+          fill: "backwards",
+        }),
+      ),
+    ];
+  }
+
+  // opening and closing change the left side's layout (a smaller cover, a narrower column,
+  // the back button). everything there glides from where it was to where it ends up, together
+  let morphs: Animation[] = [];
+  function morph(change: () => void) {
+    if (!moving()) {
+      change();
+      return;
     }
+    [...morphs, ...flight].forEach((animation) => animation.cancel());
+    const k = scale();
+    const parts = [stage.jacket, stage.number, stage.title, stage.kana, stage.blurb];
+    const before = parts.map((part) => part.getBoundingClientRect());
+    const titleSize = parseFloat(getComputedStyle(stage.title).fontSize);
+    const hadBack = stage.back.offsetParent !== null;
+    root.classList.add("ss-morphing");
+    change();
+    const after = parts.map((part) => part.getBoundingClientRect());
+    const options = { duration: 480, easing: EASE };
+    morphs = parts.map((part, i) => {
+      const [a, b] = [before[i], after[i]];
+      if (part === stage.jacket) {
+        const dx = (a.left + a.width / 2 - (b.left + b.width / 2)) / k;
+        const dy = (a.top + a.height / 2 - (b.top + b.height / 2)) / k;
+        return part.animate(
+          [{ transform: `translate(${dx}px, ${dy}px) scale(${a.width / b.width}) rotate(-2deg)` }, { transform: "rotate(-2deg)" }],
+          options,
+        );
+      }
+      // the title changes size too; the rest only move
+      const grow = part === stage.title ? titleSize / parseFloat(getComputedStyle(stage.title).fontSize) : 1;
+      const from = `translate(${(a.left - b.left) / k}px, ${(a.top - b.top) / k}px) scale(${grow})`;
+      return part.animate(
+        [
+          { transformOrigin: "0 0", transform: from },
+          { transformOrigin: "0 0", transform: "none" },
+        ],
+        options,
+      );
+    });
+    if (!hadBack && stage.back.offsetParent !== null) {
+      morphs.push(
+        stage.back.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], {
+          duration: 320,
+          delay: 200,
+          easing: EASE,
+          fill: "backwards",
+        }),
+      );
+    }
+    // the new sizes are in place; let the stage's own transitions back on for next time
+    requestAnimationFrame(() => root.classList.remove("ss-morphing"));
+  }
+
+  // opening a track: its card unfolds out of the row that was clicked or picked
+  function unfold(from: DOMRect, id: SectionId) {
+    const k = scale();
+    root.classList.add("ss-unfolding");
+    const top = from.top / k - card.offsetTop;
+    const left = from.left / k - card.offsetLeft;
+    const right = card.offsetLeft + card.offsetWidth - from.right / k;
+    const bottom = card.offsetTop + card.offsetHeight - from.bottom / k;
+    const inset = [top, right, bottom, left].map((side) => `${Math.max(0, side).toFixed(1)}px`).join(" ");
+    card
+      .animate([{ clipPath: `inset(${inset} round 14px)` }, { clipPath: "inset(0 round 18px)" }], {
+        duration: 460,
+        easing: "cubic-bezier(0.55, 0, 0.2, 1)",
+      })
+      .finished.finally(() => root.classList.remove("ss-unfolding"));
+    page.querySelector(`.ss-section[data-section="${id}"]`)?.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], {
+      duration: 300,
+      delay: 160,
+      easing: EASE,
+      fill: "backwards",
+    });
   }
 
   // ---------------------------------------------------------------- the secret track
@@ -193,8 +306,12 @@ export function startSelect() {
     if (index < 0) return;
     if (narrow.matches && !opened) listScroll = window.scrollY;
     downRun = 0;
-    select(index, true);
-    show(id);
+    const from = opened ? null : links[index].getBoundingClientRect();
+    morph(() => {
+      select(index, true);
+      show(id);
+    });
+    if (from && moving()) unfold(from, id);
     if (push) history.pushState({ open: id }, "", `#${id}`);
     if (narrow.matches) window.scrollTo(0, 0);
     card.scrollTop = 0;
@@ -217,7 +334,7 @@ export function startSelect() {
   }
 
   function closed() {
-    show(null);
+    morph(() => show(null));
     sfx.setdown();
     if (narrow.matches) window.scrollTo(0, listScroll);
     links[selected].focus({ preventScroll: true });
