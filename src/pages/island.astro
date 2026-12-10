@@ -1,0 +1,188 @@
+---
+// a pixel font with Japanese, for the captions under the island's name tags
+import "@fontsource/dotgothic16/japanese-400.css";
+import { getCollection } from "astro:content";
+import Base from "../layouts/Base.astro";
+import { aboutMe, contact, favorites, interests, likes, projects, sections, status, updates } from "../data/site";
+
+const posts = await getCollection("blog");
+posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+---
+
+<Base title="the island" description="A secret: the little floating pine island that used to be the home page.">
+  <script is:inline slot="head">
+    // mark the island as live before paint; the scene script takes it back off if WebGL can't start
+    if (window.WebGLRenderingContext) document.documentElement.classList.add("grove-live");
+  </script>
+
+  <div class="loading pixel" aria-hidden="true">growing the island<span class="loading-dots"></span></div>
+  <canvas class="grove-canvas" aria-hidden="true"></canvas>
+
+  <main class="hud">
+    <h1 class="sr-only">the island, a secret corner of sdp.moe</h1>
+    <a class="island-home pixel" href="/"><span aria-hidden="true">&lt;-</span> back to sdp.moe</a>
+    <div class="tags" aria-hidden="true"></div>
+
+    <nav class="hud-menu" aria-label="Sections">
+      <ul>
+        {sections.map((section) => (
+          <li>
+            <button type="button" data-open={section.id}>{section.title}</button>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <button class="sound-toggle pixel" type="button" aria-label="Sound" aria-pressed="true">sound on</button>
+    <p class="hud-hint pixel">drag to look around · lift things · click to pick one up</p>
+  </main>
+
+  <aside class="panel" aria-labelledby="panel-title">
+    <div class="panel-inner">
+      <button class="pixel-button panel-close" type="button"><span aria-hidden="true">&lt;-</span> put it back</button>
+      <p class="panel-thing pixel"></p>
+      <h2 id="panel-title" tabindex="-1"></h2>
+      <div class="panel-body content"></div>
+    </div>
+  </aside>
+
+  <main class="plain">
+    <header class="plain-header">
+      <h1>the island</h1>
+      <p class="pixel">a secret corner of sdp.moe · <a href="/">back home</a></p>
+    </header>
+
+    <section class="plain-section" id="about" data-section="about">
+      <h2>about me</h2>
+      <div class="content">
+        <figure class="portrait">
+          <img src="/gumi.jpg" alt="Gumi from Water the Roses" width="500" height="500" loading="lazy" />
+          <figcaption>it's gumi from water the roses!</figcaption>
+        </figure>
+        <p class="lede">{aboutMe.hello}</p>
+        {aboutMe.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+        <h3>right now</h3>
+        <dl class="facts">
+          {status.map((row) => (
+            <>
+              <dt>{row.label}</dt>
+              <dd>{row.value}</dd>
+            </>
+          ))}
+        </dl>
+        <h3>interested in</h3>
+        <p>{interests.join(", ")}.</p>
+      </div>
+    </section>
+
+    <section class="plain-section" id="projects" data-section="projects">
+      <h2>projects</h2>
+      <div class="content">
+        {projects.map((project) => (
+          <article class="project">
+            <h3>
+              <a href={`/projects/${project.slug}/`}>{project.title}</a>
+            </h3>
+            <p>{project.about}</p>
+            <span class="meta">
+              {project.date} · {project.stack}
+            </span>
+          </article>
+        ))}
+        <a class="more" href="/projects/">more about each project <span aria-hidden="true">-&gt;</span></a>
+      </div>
+    </section>
+
+    <section class="plain-section" id="blog" data-section="blog">
+      <h2>blog</h2>
+      <div class="content">
+        <p>Longer notes, updates, and things I'm thinking through.</p>
+        <ul class="posts">
+          {posts.slice(0, 5).map((post) => (
+            <li>
+              <time datetime={post.data.date.toISOString()}>{post.data.date.toISOString().slice(0, 10)}</time>
+              <a href={`/blog/${post.id}/`}>{post.data.title}</a>
+            </li>
+          ))}
+        </ul>
+        <a class="more" href="/blog/">all {posts.length} posts <span aria-hidden="true">-&gt;</span></a>
+      </div>
+    </section>
+
+    <section class="plain-section" id="updates" data-section="updates">
+      <h2>updates</h2>
+      <div class="content">
+        <p>What's new on the site and in my projects, newest first.</p>
+        <ul class="posts">
+          {updates.map((update) => (
+            <li>
+              <time datetime={update.date}>{update.date}</time>
+              <span>{update.text}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <section class="plain-section" id="songs" data-section="songs">
+      <h2>top 5 songs</h2>
+      <div class="content">
+        <p>My five favorite VOCALOID songs, in order.</p>
+        <ol class="songs">
+          {favorites.map((favorite) => (
+            <li>
+              <span>
+                <a href={favorite.url}>{favorite.song}</a>
+                <span class="meta">
+                  {favorite.producer} · {favorite.vocal}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <section class="plain-section" id="likes" data-section="likes">
+      <h2>things i like</h2>
+      <div class="content">
+        <p>Things I like right now, in no particular order.</p>
+        <ul class="list">{likes.map((like) => <li>{like}</li>)}</ul>
+      </div>
+    </section>
+
+    <section class="plain-section" id="contact" data-section="contact">
+      <h2>contact</h2>
+      <div class="content">
+        <p>Email is the best place to reach me. GitHub is there for code and public stuff.</p>
+        <ul class="list">
+          <li>
+            <a href={`mailto:${contact.email}`}>{contact.email}</a>
+          </li>
+          <li>
+            <a href={contact.github}>github: sodapines</a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <footer class="page-footer plain-footer">
+      <p class="pixel">© {new Date().getFullYear()} kzen</p>
+    </footer>
+  </main>
+
+  <script>
+    import { sections } from "../data/site";
+
+    const root = document.documentElement;
+    if (root.classList.contains("grove-live")) {
+      import("../scripts/grove")
+        .then(({ startGrove }) => startGrove(sections))
+        .catch((error) => {
+          // no WebGL or the scene broke: fall back to the plain page
+          console.error(error);
+          root.classList.remove("grove-live");
+        });
+    }
+  </script>
+</Base>

@@ -3,23 +3,28 @@ import PageShell from "../../components/PageShell.astro";
 import { projects } from "../../data/site";
 ---
 
-<PageShell title="Projects" description="Things kzen has built: a rhythm game, a VOCALOID collaboration study, view-count charts, and daily music games.">
-  <p class="pixel">{projects.length} projects</p>
-  <h1>Projects</h1>
-  <p>Things I've built, newest first.</p>
+<PageShell
+  title="Projects"
+  description="Things kzen has built: a rhythm game, a VOCALOID collaboration study, view-count charts, and daily music games."
+  section="projects"
+>
+  <header class="page-intro">
+    <p class="page-label">{projects.length} projects</p>
+    <h1>Projects</h1>
+    <p class="page-blurb">Things I've built, newest first.</p>
+  </header>
 
-  <ul class="project-cards">
+  <ul class="page-card project-list">
     {
       projects.map((project) => (
         <li>
-          <a href={`/projects/${project.slug}/`}>
-            <img src={project.image.replace(".png", "-card.png")} alt="" width="660" height="412" loading="lazy" />
-            <span class="card-title">{project.title}</span>
-          </a>
-          <p>{project.about}</p>
-          <span class="meta">
-            {project.date} · {project.stack}
-          </span>
+          <img src={project.image.replace(".png", "-card.png")} alt="" width="660" height="412" loading="lazy" />
+          <div>
+            <span class="entry-meta">{project.date}</span>
+            <a class="entry-title" href={`/projects/${project.slug}/`}>{project.title}</a>
+            <p class="entry-line">{project.about}</p>
+            <p class="project-stack">{project.stack}</p>
+          </div>
         </li>
       ))
     }

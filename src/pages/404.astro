@@ -18,8 +18,8 @@ const pine = [
 ];
 ---
 
-<PageShell title="Not found" description="This page isn't on the island.">
-  <div class="lost">
+<PageShell title="Not found" description="This page isn't on the island." section="secret">
+  <div class="page-card lost">
     <svg
       class="lost-pine"
       viewBox={`0 0 ${pine[0].length} ${pine.length}`}
@@ -32,14 +32,14 @@ const pine = [
         )
       }
     </svg>
-    <p class="pixel">error 404</p>
+    <p class="page-label">error 404</p>
     <h1>This part of the island isn't here.</h1>
     <p>
       The page you're looking for might have moved, or the link has a typo in it. Either way, there's
       nothing growing here.
     </p>
     <ul class="lost-links">
-      <li><a href="/">back to the island</a></li>
+      <li><a href="/">back home</a></li>
       <li><a href="/projects/">projects</a></li>
       <li><a href="/blog/">blog</a></li>
     </ul>

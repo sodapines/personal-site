@@ -1,182 +1,234 @@
 ---
+// the home page: a song-select screen. the seven sections are tracks in a list,
+// each with a cover drawn from its object on the island; picking one slides its page in.
+// without JavaScript it's a plain page: the list, then every section in order.
+import "@fontsource/dela-gothic-one/400.css";
+import "@fontsource/m-plus-rounded-1c/400.css";
+import "@fontsource/m-plus-rounded-1c/700.css";
+import "../styles/select.css";
 import { getCollection } from "astro:content";
 import Base from "../layouts/Base.astro";
-import { contact, favorites, interests, likes, projects, sections, status } from "../data/site";
+import {
+  aboutMe,
+  contact,
+  favorites,
+  interests,
+  likes,
+  projects,
+  secret,
+  sections,
+  status,
+  updates,
+} from "../data/site";
+import { dotDate, firstLine } from "../utils";
 
 const posts = await getCollection("blog");
 posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+
+const tracks = sections.map((section, index) => ({
+  ...section,
+  number: String(index + 1).padStart(2, "0"),
+  jacket: `/jackets/${section.id}.png`,
+  alt: `${section.thing.replace(/^the/, "The")} from the island, drawn in white dots`,
+}));
+const first = tracks[0];
+const colors = Object.fromEntries(tracks.map((track) => [track.id, [track.color, track.tint, track.deep]]));
 ---
 
-<Base>
-  <script is:inline slot="head">
-    // mark the island as live before paint; the scene script takes it back off if WebGL can't start
-    if (window.WebGLRenderingContext) document.documentElement.classList.add("grove-live");
+<Base bodyClass="ss-page" themeColor={first.tint}>
+  <script is:inline slot="head" define:vars={{ colors }}>
+    // switch to the song-select layout before paint, in the colors of the track in the link
+    const root = document.documentElement;
+    root.classList.add("ss-live");
+    const picked = colors[location.hash.slice(1)];
+    if (picked) {
+      root.style.setProperty("--color", picked[0]);
+      root.style.setProperty("--tint", picked[1]);
+      root.style.setProperty("--deep", picked[2]);
+    }
+    // on big screens everything scales up to fill the window; the script keeps this up to date
+    root.style.setProperty("--k", String(Math.min(1.6, Math.max(1, Math.min(innerWidth / 1280, innerHeight / 800)))));
   </script>
 
-  <div class="loading pixel" aria-hidden="true">growing the island<span class="loading-dots"></span></div>
-  <canvas class="grove-canvas" aria-hidden="true"></canvas>
+  <canvas class="ss-drift" aria-hidden="true"></canvas>
+  <div class="ss">
+    <p class="ss-watermark" lang="ja" aria-hidden="true">{first.kana}</p>
 
-  <main class="hud">
-    <h1 class="sr-only">sodapines, kzen's corner of the internet</h1>
-    <div class="tags" aria-hidden="true"></div>
-
-    <nav class="hud-menu" aria-label="Sections">
-      <ul>
-        {sections.map((section) => (
-          <li>
-            <button type="button" data-open={section.id}>{section.title}</button>
-          </li>
-        ))}
-      </ul>
-    </nav>
-
-    <button class="sound-toggle pixel" type="button" aria-label="Sound" aria-pressed="true">sound on</button>
-    <p class="hud-hint pixel">drag to look around · lift things · click to pick one up</p>
-  </main>
-
-  <aside class="panel" aria-labelledby="panel-title">
-    <div class="panel-inner">
-      <button class="pixel-button panel-close" type="button"><span aria-hidden="true">&lt;-</span> put it back</button>
-      <p class="panel-thing pixel"></p>
-      <h2 id="panel-title" tabindex="-1"></h2>
-      <div class="panel-body content"></div>
-    </div>
-  </aside>
-
-  <main class="plain">
-    <header class="plain-header">
-      <h1>sodapines</h1>
-      <p class="pixel">kzen's corner of the internet</p>
+    <header class="ss-top">
+      <h1 class="ss-logo">sdp.moe</h1>
+      <p class="ss-tagline">kzen's corner of the internet</p>
+      <button class="ss-sound" type="button" aria-pressed="true">sound on</button>
     </header>
 
-    <section class="plain-section" id="about" data-section="about">
-      <h2>about me</h2>
-      <div class="content">
-        <figure class="portrait">
+    <!-- the selected track, big; it mirrors the list, so screen readers skip it -->
+    <div class="ss-stage">
+      <div class="ss-stage-art" aria-hidden="true">
+        <img class="ss-jacket" src={first.jacket} alt="" width="440" height="440" />
+        <p class="ss-number">{first.number}</p>
+        <p class="ss-title">{first.title}</p>
+        <p class="ss-kana" lang="ja">{first.kana}</p>
+        <p class="ss-blurb">{first.blurb}</p>
+      </div>
+      <button class="ss-back" type="button">
+        <span aria-hidden="true">‹</span> back to the list <span class="ss-key">(esc)</span>
+      </button>
+    </div>
+
+    <nav class="ss-wheel" aria-label="Sections">
+      <ol>
+        {
+          tracks.map((track) => (
+            <li data-id={track.id} style={`--row-color:${track.color};--row-deep:${track.deep}`}>
+              <a href={`#${track.id}`}>
+                <img src={track.jacket} alt="" width="440" height="440" />
+                <span class="ss-row-text">
+                  <span class="ss-row-title">
+                    <span class="ss-row-number">{track.number}</span> {track.title}
+                  </span>
+                </span>
+                <span class="ss-row-arrow" aria-hidden="true">▸</span>
+              </a>
+            </li>
+          ))
+        }
+        <!-- the secret last track: hidden until you scroll down through the whole list -->
+        <li class="ss-island locked" data-id={secret.id} style={`--row-color:${secret.color};--row-deep:${secret.deep}`}>
+          <a href="/island/" aria-label={`${String(tracks.length + 1).padStart(2, "0")}, a secret`}>
+            <img src="/jackets/island.png" alt="" width="440" height="440" />
+            <span class="ss-row-text" aria-hidden="true">
+              <span class="ss-row-title"><span class="ss-row-number">{String(tracks.length + 1).padStart(2, "0")}</span> {secret.title}</span>
+            </span>
+            <span class="ss-row-arrow" aria-hidden="true">▸</span>
+          </a>
+        </li>
+      </ol>
+    </nav>
+
+    <main class="ss-card">
+      <section class="ss-section" id="about" data-section="about" aria-labelledby="about-title" tabindex="-1">
+        <h2 id="about-title">about me</h2>
+        <figure class="ss-portrait">
           <img src="/gumi.jpg" alt="Gumi from Water the Roses" width="500" height="500" loading="lazy" />
           <figcaption>it's gumi from water the roses!</figcaption>
         </figure>
-        <p class="lede">hi, welcome to my website!</p>
-        <p>
-          I got into VOCALOID through rhythm games, mostly through nostalgia. I care about this kind of
-          stuff because it's a special kind of internet culture where humans can have a lot of control.
-          It's like a special form of art.
-        </p>
-        <p>
-          The nerdiest thing I've done is definitely memorizing the Top 200 most viewed songs. But I'm
-          just a human person, and I too like other things outside of Vocaloid.
-        </p>
-        <p>
-          Mostly, I like building things: software people actually use, and ways to make sense of big
-          piles of data. Most of my projects end up being some mix of the two.
-        </p>
+        <p class="ss-hello">{aboutMe.hello}</p>
+        {aboutMe.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
         <h3>right now</h3>
-        <dl class="facts">
-          {status.map((row) => (
-            <>
-              <dt>{row.label}</dt>
-              <dd>{row.value}</dd>
-            </>
-          ))}
+        <dl class="ss-facts">
+          {
+            status.map((row) => (
+              <>
+                <dt>{row.label.toLowerCase()}</dt>
+                <dd>{row.value}</dd>
+              </>
+            ))
+          }
         </dl>
         <h3>interested in</h3>
         <p>{interests.join(", ")}.</p>
-      </div>
-    </section>
+      </section>
 
-    <section class="plain-section" id="projects" data-section="projects">
-      <h2>projects</h2>
-      <div class="content">
-        {projects.map((project) => (
-          <article class="project">
-            <h3>
-              <a href={`/projects/${project.slug}/`}>{project.title}</a>
-            </h3>
-            <p>{project.about}</p>
-            <span class="meta">
-              {project.date} · {project.stack}
-            </span>
-          </article>
-        ))}
-        <a class="more" href="/projects/">more about each project <span aria-hidden="true">-&gt;</span></a>
-      </div>
-    </section>
-
-    <section class="plain-section" id="blog" data-section="blog">
-      <h2>blog</h2>
-      <div class="content">
-        <p>Longer notes, updates, and things I'm thinking through.</p>
-        <ul class="posts">
-          {posts.slice(0, 5).map((post) => (
-            <li>
-              <time datetime={post.data.date.toISOString()}>{post.data.date.toISOString().slice(0, 10)}</time>
-              <a href={`/blog/${post.id}/`}>{post.data.title}</a>
-            </li>
-          ))}
+      <section class="ss-section" id="projects" data-section="projects" aria-labelledby="projects-title" tabindex="-1">
+        <h2 id="projects-title">projects</h2>
+        <ul class="ss-entries">
+          {
+            projects.map((project) => (
+              <li>
+                <a href={`/projects/${project.slug}/`}>
+                  <span class="ss-entry-meta">{project.date}</span>
+                  <span class="ss-entry-title">{"name" in project ? project.name : project.title}</span>
+                  <span class="ss-entry-line">{project.about}</span>
+                </a>
+              </li>
+            ))
+          }
         </ul>
-        <a class="more" href="/blog/">all {posts.length} posts <span aria-hidden="true">-&gt;</span></a>
-      </div>
-    </section>
+        <a class="ss-more" href="/projects/">more about each project <span aria-hidden="true">→</span></a>
+      </section>
 
-    <section class="plain-section" id="songs" data-section="songs">
-      <h2>top 5 songs</h2>
-      <div class="content">
-        <p>My five favorite VOCALOID songs, in order.</p>
-        <ol class="songs">
-          {favorites.map((favorite) => (
-            <li>
-              <span>
+      <section class="ss-section" id="blog" data-section="blog" aria-labelledby="blog-title" tabindex="-1">
+        <h2 id="blog-title">blog</h2>
+        <ul class="ss-entries">
+          {
+            posts.slice(0, 6).map((post) => (
+              <li>
+                <a href={`/blog/${post.id}/`}>
+                  <time class="ss-entry-meta" datetime={post.data.date.toISOString().slice(0, 10)}>
+                    {dotDate(post.data.date)}
+                  </time>
+                  <span class="ss-entry-title">{post.data.title}</span>
+                  <span class="ss-entry-line">{firstLine(post.body)}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <a class="ss-more" href="/blog/">all {posts.length} posts <span aria-hidden="true">→</span></a>
+      </section>
+
+      <section class="ss-section" id="updates" data-section="updates" aria-labelledby="updates-title" tabindex="-1">
+        <h2 id="updates-title">updates</h2>
+        <ol class="ss-log">
+          {
+            updates.map((update) => (
+              <li>
+                <time class="ss-entry-meta" datetime={update.date}>
+                  {update.date.replaceAll("-", ".")}
+                </time>
+                <span>{update.text}</span>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+
+      <section class="ss-section" id="songs" data-section="songs" aria-labelledby="songs-title" tabindex="-1">
+        <h2 id="songs-title">top 5 songs</h2>
+        <ol class="ss-songs">
+          {
+            favorites.map((favorite) => (
+              <li>
                 <a href={favorite.url}>{favorite.song}</a>
-                <span class="meta">
+                <span class="ss-entry-meta">
                   {favorite.producer} · {favorite.vocal}
                 </span>
-              </span>
-            </li>
-          ))}
+              </li>
+            ))
+          }
         </ol>
-      </div>
-    </section>
+      </section>
 
-    <section class="plain-section" id="likes" data-section="likes">
-      <h2>things i like</h2>
-      <div class="content">
-        <p>Things I like right now, in no particular order.</p>
-        <ul class="list">{likes.map((like) => <li>{like}</li>)}</ul>
-      </div>
-    </section>
+      <section class="ss-section" id="likes" data-section="likes" aria-labelledby="likes-title" tabindex="-1">
+        <h2 id="likes-title">things i like</h2>
+        <ul class="ss-likes">{likes.map((like) => <li>{like}</li>)}</ul>
+      </section>
 
-    <section class="plain-section" id="contact" data-section="contact">
-      <h2>contact</h2>
-      <div class="content">
-        <p>Email is the best place to reach me. GitHub is there for code and public stuff.</p>
-        <ul class="list">
+      <section class="ss-section" id="contact" data-section="contact" aria-labelledby="contact-title" tabindex="-1">
+        <h2 id="contact-title">contact</h2>
+        <ul class="ss-contact">
           <li>
+            <span class="ss-entry-meta">email</span>
             <a href={`mailto:${contact.email}`}>{contact.email}</a>
           </li>
           <li>
-            <a href={contact.github}>github: sodapines</a>
+            <span class="ss-entry-meta">github</span>
+            <a href={contact.github}>sodapines</a>
           </li>
         </ul>
-      </div>
-    </section>
+      </section>
+    </main>
 
-    <footer class="page-footer plain-footer">
-      <p class="pixel">© {new Date().getFullYear()} kzen</p>
-    </footer>
-  </main>
+    <p class="ss-hint" aria-hidden="true">↑ ↓ browse · enter open</p>
+  </div>
 
   <script>
-    import { sections } from "../data/site";
-
     const root = document.documentElement;
-    if (root.classList.contains("grove-live")) {
-      import("../scripts/grove")
-        .then(({ startGrove }) => startGrove(sections))
-        .catch((error) => {
-          // no WebGL or the scene broke: fall back to the plain page
-          console.error(error);
-          root.classList.remove("grove-live");
-        });
-    }
+    import("../scripts/select")
+      .then(({ startSelect }) => startSelect())
+      .catch((error) => {
+        // something broke: fall back to the plain page
+        console.error(error);
+        root.classList.remove("ss-live");
+      });
   </script>
 </Base>

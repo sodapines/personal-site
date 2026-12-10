@@ -89,32 +89,39 @@ const vary = (value: number, amount = 0.06) => value * (1 + (Math.random() * 2 -
 let lastTick = 0;
 
 export const sfx = {
-  // pointing at something
+  // pointing at something: a soft little chirp that bends up
   tick() {
     const now = performance.now();
     if (now - lastTick < 60) return;
     lastTick = now;
-    tone({ type: "triangle", from: vary(1500), to: vary(1200), dur: 0.035, vol: 0.05 });
+    tone({ from: vary(1180, 0.04), to: vary(1760, 0.04), dur: 0.05, vol: 0.06 });
   },
-  // picking a thing up
+  // picking a thing up: two bright notes going up a fifth ("pa-pon")
   pickup() {
-    tone({ from: vary(340), to: vary(720), dur: 0.16, vol: 0.22 });
-    hiss(2400, 0.9, 0.12, 0.05);
+    tone({ from: 880, to: 900, dur: 0.12, vol: 0.16 });
+    tone({ from: 1320, to: 1335, dur: 0.22, vol: 0.13, delay: 0.075 });
+    hiss(6200, 2, 0.08, 0.025, 0.075);
   },
   // grabbing a thing to lift it by hand
   grab() {
     tone({ from: vary(260), to: vary(420), dur: 0.09, vol: 0.14 });
   },
-  // putting it back down
+  // putting it back down: the same two notes going back down, over a soft bump
   setdown() {
-    tone({ from: vary(190), to: vary(70), dur: 0.18, vol: 0.3 });
-    hiss(900, 1.2, 0.07, 0.07);
+    tone({ from: 1320, to: 1310, dur: 0.1, vol: 0.1 });
+    tone({ from: 880, to: 870, dur: 0.18, vol: 0.12, delay: 0.07 });
+    tone({ from: vary(190), to: vary(80), dur: 0.14, vol: 0.16, delay: 0.07 });
   },
   // landing after a drop; softer with each bounce
   land(strength: number) {
     const s = Math.min(1, Math.max(0.15, strength));
     tone({ from: vary(150), to: vary(55), dur: 0.16, vol: 0.32 * s });
     hiss(700, 1, 0.05, 0.08 * s);
+  },
+  // finding the secret track on the home page: four notes sparkling upward
+  secret() {
+    [880, 1109, 1319, 1760].forEach((note, i) => tone({ from: note, to: note * 1.01, dur: 0.18, vol: 0.1, delay: i * 0.07 }));
+    hiss(7000, 3, 0.3, 0.02, 0.21);
   },
   // the mushroom
   boing() {

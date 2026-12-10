@@ -20,17 +20,20 @@ const opening = (post.body ?? "").trim().split("\n")[0].replace(/[*_#>`]/g, "");
 const summary = opening.length > 160 ? `${opening.slice(0, 160).replace(/\s+\S*$/, "")}...` : opening;
 ---
 
-<PageShell title={post.data.title} description={summary} type="article">
+<PageShell title={post.data.title} description={summary} type="article" section="blog">
   <article>
-    <p class="pixel"><time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time></p>
-    <h1>{post.data.title}</h1>
-    <div class="prose">
+    <header class="page-intro">
+      <p class="page-label"><time datetime={post.data.date.toISOString().slice(0, 10)}>{formatDate(post.data.date)}</time></p>
+      <h1>{post.data.title}</h1>
+    </header>
+    <div class="page-card prose">
       <Content />
     </div>
   </article>
-  <nav class="post-nav" aria-label="More posts">
-    <span>{older && <a href={`/blog/${older.id}/`}><span aria-hidden="true">&lt;-</span> {older.data.title}</a>}</span>
-    <a href="/#blog">back to the island</a>
-    <span>{newer && <a href={`/blog/${newer.id}/`}>{newer.data.title} <span aria-hidden="true">-&gt;</span></a>}</span>
+
+  <nav class="page-nav" aria-label="More posts">
+    <span>{older && <a href={`/blog/${older.id}/`}><span aria-hidden="true">←</span> {older.data.title}</a>}</span>
+    <a href="/#blog">back home</a>
+    <span>{newer && <a href={`/blog/${newer.id}/`}>{newer.data.title} <span aria-hidden="true">→</span></a>}</span>
   </nav>
 </PageShell>

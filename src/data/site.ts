@@ -1,5 +1,15 @@
 // everything the home page says, in one place
 
+// the about-me text, shown on the home page and on the island
+export const aboutMe = {
+  hello: "hi, welcome to my website!",
+  paragraphs: [
+    "I got into VOCALOID through rhythm games, mostly through nostalgia. I care about this kind of stuff because it's a special kind of internet culture where humans can have a lot of control. It's like a special form of art.",
+    "The nerdiest thing I've done is definitely memorizing the Top 200 most viewed songs. But I'm just a human person, and I too like other things outside of Vocaloid.",
+    "Mostly, I like building things: software people actually use, and ways to make sense of big piles of data. Most of my projects end up being some mix of the two.",
+  ],
+};
+
 export const status = [
   { label: "Currently", value: "building better ways to organize creative data" },
   { label: "Learning", value: "AI, data science, and web development" },
@@ -103,6 +113,20 @@ export const projects = [
 
 export type Project = (typeof projects)[number];
 
+// the updates log: what changed on the site and in the projects, newest first.
+// date is "YYYY-MM-DD", or "YYYY-MM" when the day doesn't matter
+export const updates = [
+  { date: "2026-12-10", text: "A new home page: a song select, with a cover for each section. The old island is still around, if you can find it." },
+  { date: "2026-12-09", text: "Moved to sdp.moe. VOCALOIDLE now lives at voca.sdp.moe, and Rho Syzygy at rho.sdp.moe." },
+  { date: "2026-11-28", text: "The home page became a floating pine island, and each project got its own page." },
+  { date: "2026-11", text: "Started Rho Syzygy, a rhythm game played with keyboard and mouse." },
+  { date: "2026-10-31", text: "Rebuilt the site with Astro, and started writing here again." },
+  { date: "2026-10", text: "Started the Vocal Synthesis Collaboration Network, a study of who makes songs with whom." },
+  { date: "2026-06", text: "39charts: daily view counts for 4,000+ songs across YouTube, Niconico, and bilibili." },
+  { date: "2026-05", text: "VOCALOIDLE: eight daily VOCALOID games." },
+  { date: "2026-04-29", text: "sodapines.dev went up." },
+];
+
 export const favorites = [
   { url: "https://www.youtube.com/watch?v=shs0rAiwsGQ", song: "Senbonzakura", producer: "Kurousa", vocal: "Hatsune Miku" },
   { url: "https://www.youtube.com/watch?v=sSYoz0JmnZo", song: "Electric Angel (Giga ver.)", producer: "Giga", vocal: "Kagamine Rin, Kagamine Len" },
@@ -111,14 +135,96 @@ export const favorites = [
   { url: "https://www.youtube.com/watch?v=EfghN2SBAHQ", song: "Villainous Self-Riser", producer: "Jesus-P", vocal: "Kagamine Len" },
 ];
 
-// the six things on the island, in the order the menu lists them
+// the seven sections, in order: the tracks on the home page and the things on the island.
+// kana is the little Japanese caption under each title.
+// on the home page each track has its own colors: color is its cover, tint the page behind it,
+// and deep the darker shade used for text (dark enough to read on the tint).
+// its cover is /jackets/<id>.png, the island object drawn in white dots on its color.
 export const sections = [
-  { id: "about", title: "about me", thing: "the big pine" },
-  { id: "projects", title: "projects", thing: "the signpost" },
-  { id: "blog", title: "blog", thing: "the open notebook" },
-  { id: "songs", title: "top 5 songs", thing: "the radio" },
-  { id: "likes", title: "things i like", thing: "the soda bottle" },
-  { id: "contact", title: "contact", thing: "the mailbox" },
+  {
+    id: "about",
+    title: "about me",
+    kana: "じこしょうかい",
+    thing: "the big pine",
+    blurb: "hi, welcome to my website! VOCALOID by way of rhythm games, data, and things people actually use.",
+    color: "#ff5fa2",
+    tint: "#fff0f6",
+    deep: "#d6176f",
+  },
+  {
+    id: "projects",
+    title: "projects",
+    kana: "つくったもの",
+    thing: "the signpost",
+    blurb: "Games, charts, and a data story, mostly about VOCALOID.",
+    color: "#20b2a8",
+    tint: "#e9f8f6",
+    deep: "#0b7a73",
+  },
+  {
+    id: "blog",
+    title: "blog",
+    kana: "にっき",
+    thing: "the open notebook",
+    blurb: "Longer notes, updates, and things I'm thinking through.",
+    color: "#8f74ff",
+    tint: "#f4f0ff",
+    deep: "#5b3fd6",
+  },
+  {
+    id: "updates",
+    title: "updates",
+    kana: "おしらせ",
+    thing: "the noticeboard",
+    blurb: "What's new on the site and in my projects, newest first.",
+    color: "#e8a317",
+    tint: "#fff8e6",
+    deep: "#8a5a00",
+  },
+  {
+    id: "songs",
+    title: "top 5 songs",
+    kana: "ベスト5",
+    thing: "the radio",
+    blurb: "My five favorite VOCALOID songs, in order.",
+    color: "#ff8a3d",
+    tint: "#fff3ea",
+    deep: "#a84a0a",
+  },
+  {
+    id: "likes",
+    title: "things i like",
+    kana: "すきなもの",
+    thing: "the soda bottle",
+    blurb: "Things I like right now, in no particular order.",
+    color: "#3a8dff",
+    tint: "#edf4ff",
+    deep: "#1f5fc4",
+  },
+  {
+    id: "contact",
+    title: "contact",
+    kana: "おてがみ",
+    thing: "the mailbox",
+    blurb: "Email is the best place to reach me. GitHub is there for code and public stuff.",
+    color: "#2fb874",
+    tint: "#eaf8f0",
+    deep: "#137a47",
+  },
 ] as const;
+
+// the hidden seventh track on the home page. it shows up after scrolling down through
+// the whole list, and leads to the old island. its cover is the island itself
+// (/jackets/island.png), so color here only tints the big faint ひみつ behind it
+export const secret = {
+  id: "island",
+  title: "・・・",
+  kana: "???",
+  watermark: "ひみつ",
+  blurb: "something's hiding here.",
+  color: "#7d8fb8",
+  tint: "#e7ecf4",
+  deep: "#24325c",
+};
 
 export type SectionId = (typeof sections)[number]["id"];

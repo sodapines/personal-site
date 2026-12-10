@@ -1,17 +1,22 @@
-/* sodapines: two tones and one accent, like the island */
+/* sodapines: two tones and one accent, like the island.
+   the island's shader reads --ink, --paper and --accent, so keep them as 6-digit hex */
 
 :root {
   color-scheme: dark;
-  --ink: #0d110e;
-  --paper: #e6e2cc;
+  /* miku: pale teal on deep navy, with a pink accent */
+  --ink: #0e1626;
+  --paper: #a6ece4;
+  --accent: #ff7eb0;
   --bg: var(--ink);
   --fg: var(--paper);
-  --muted: #9ba08c;
-  --accent: #ec9a62;
-  --rule: rgba(230, 226, 204, 0.22);
-  --panel: rgba(13, 17, 14, 0.9);
+  /* the in-between tones are mixed from the two, so every palette gets its own */
+  --soft: color-mix(in srgb, var(--paper) 80%, var(--ink));
+  --muted: color-mix(in srgb, var(--paper) 65%, var(--ink));
+  --rule: color-mix(in srgb, var(--paper) 22%, transparent);
+  --panel: color-mix(in srgb, var(--ink) 90%, transparent);
   --serif: "Newsreader Variable", Georgia, serif;
   --pixel: "Silkscreen", ui-monospace, monospace;
+  --kana: "DotGothic16", "Hiragino Sans", sans-serif;
 }
 
 * {
@@ -203,7 +208,7 @@ p {
   font-family: var(--pixel);
   font-size: 14px;
   line-height: 1.55;
-  color: #b9bda9;
+  color: var(--soft);
   text-transform: lowercase;
 }
 
@@ -225,7 +230,7 @@ p {
   padding-top: 3px;
   font-family: var(--pixel);
   font-size: 14px;
-  color: #b9bda9;
+  color: var(--soft);
 }
 
 .more {
@@ -298,6 +303,13 @@ p {
   font-size: 22px;
   font-weight: 400;
   text-transform: lowercase;
+}
+
+.plain-footer {
+  width: min(680px, 100% - 40px);
+  margin: auto auto 0;
+  padding: 0 0 28px;
+  color: var(--muted);
 }
 
 /* ---------------------------------------------------------------- */
@@ -463,6 +475,21 @@ html.grove-ready .loading {
   transition: opacity 0.4s;
 }
 
+/* the way back to the home page, top left */
+.island-home {
+  position: fixed;
+  top: 18px;
+  left: 24px;
+  padding: 1px 6px;
+  background: var(--ink);
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.island-home:hover {
+  color: var(--accent);
+}
+
 /* the sound switch, bottom right */
 .sound-toggle {
   position: fixed;
@@ -487,7 +514,7 @@ html.grove-live.panel-open .sound-toggle {
   visibility: hidden;
 }
 
-/* name tags that float above the six things and follow them around */
+/* name tags that float above the things and follow them around */
 .tags {
   position: fixed;
   inset: 0;
@@ -500,7 +527,10 @@ html.grove-live.panel-open .sound-toggle {
   position: absolute;
   top: 0;
   left: 0;
-  padding: 3px 8px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 8px 3px;
   background: var(--ink);
   border: 1px solid transparent;
   color: var(--fg);
@@ -516,6 +546,27 @@ html.grove-live.panel-open .sound-toggle {
     color 0.15s,
     background 0.15s;
   will-change: transform;
+}
+
+.tag-title,
+.tag-kana {
+  display: block;
+}
+
+/* the Japanese caption: smaller and quieter than the name */
+.tag-kana {
+  margin-top: 1px;
+  color: var(--muted);
+  font-family: var(--kana);
+  font-size: 12px;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  transition: color 0.15s;
+}
+
+.tag:hover .tag-kana,
+.tag.hot .tag-kana {
+  color: inherit;
 }
 
 .tag:hover,
@@ -668,6 +719,10 @@ html.grove-live.panel-open .hud-hint {
     font-size: 11px;
   }
 
+  .tag-kana {
+    font-size: 10px;
+  }
+
   .sound-toggle {
     right: 16px;
     bottom: 16px;
@@ -717,272 +772,5 @@ html.grove-live.panel-open .hud-hint {
   html.grove-live .panel,
   html.grove-live .panel.open {
     transition: none;
-  }
-}
-
-/* ---------------------------------------------------------------- */
-/* blog pages */
-
-.page {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-}
-
-.page-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px 20px;
-  width: min(680px, 100% - 40px);
-  margin: 0 auto;
-  padding: 28px 0 0;
-}
-
-.page-header .home {
-  font-family: var(--pixel);
-  font-size: 24px;
-  text-decoration: none;
-}
-
-.page-header nav {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.page-header nav a {
-  font-family: var(--pixel);
-  font-size: 13px;
-  text-transform: lowercase;
-}
-
-.page-header nav a[aria-current="page"] {
-  color: var(--accent);
-  text-decoration: none;
-}
-
-.page-main {
-  width: min(680px, 100% - 40px);
-  margin: 0 auto;
-  padding: 48px 0 80px;
-}
-
-.page-main > .pixel {
-  color: var(--muted);
-}
-
-.page-main h1 {
-  margin: 6px 0 28px;
-  font-size: 38px;
-  font-weight: 600;
-  line-height: 1.15;
-}
-
-.year {
-  margin: 40px 0 6px;
-  font-family: var(--pixel);
-  font-size: 18px;
-  font-weight: 400;
-}
-
-.post-preview {
-  display: block;
-  margin-top: 2px;
-  color: var(--muted);
-  font-size: 16px;
-}
-
-.prose {
-  font-size: 19px;
-  line-height: 1.7;
-}
-
-.prose p,
-.prose ul,
-.prose ol {
-  margin: 0 0 20px;
-}
-
-.prose h2 {
-  margin: 40px 0 12px;
-  font-size: 25px;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.prose h3 {
-  margin: 32px 0 10px;
-  font-size: 21px;
-  font-weight: 600;
-}
-
-.prose blockquote {
-  margin: 28px 0;
-  padding-left: 20px;
-  border-left: 3px solid var(--fg);
-}
-
-.prose img {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  margin: 32px 0;
-  filter: grayscale(1);
-}
-
-.prose code {
-  font-size: 0.85em;
-}
-
-.post-nav {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  gap: 16px;
-  margin-top: 56px;
-  padding-top: 18px;
-  border-top: 1px solid var(--rule);
-  font-family: var(--pixel);
-  font-size: 12px;
-  line-height: 1.5;
-  text-transform: lowercase;
-}
-
-.post-nav span:last-child {
-  text-align: right;
-}
-
-.page-footer {
-  width: min(680px, 100% - 40px);
-  margin: auto auto 0;
-  padding: 0 0 28px;
-  color: var(--muted);
-}
-
-/* 404 */
-.lost {
-  padding-top: 24px;
-}
-
-.lost-pine {
-  display: block;
-  width: 78px;
-  height: auto;
-  margin-bottom: 26px;
-  fill: var(--fg);
-}
-
-.lost-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 24px;
-  margin: 28px 0 0;
-  padding: 0;
-  list-style: none;
-  font-family: var(--pixel);
-  font-size: 14px;
-  text-transform: lowercase;
-}
-
-/* project pages */
-.project-name {
-  margin: -18px 0 22px;
-  color: var(--accent);
-}
-
-.project-page .lede {
-  margin-bottom: 28px;
-}
-
-.project-shot {
-  margin: 0 0 22px;
-  border: 1px solid var(--rule);
-}
-
-.project-shot img,
-.project-cards img {
-  display: block;
-  width: 100%;
-  height: auto;
-  image-rendering: pixelated;
-}
-
-.visit {
-  display: inline-block;
-  text-decoration: none;
-}
-
-.project-page h2 {
-  margin: 40px 0 10px;
-  font-family: var(--pixel);
-  font-size: 18px;
-  font-weight: 400;
-}
-
-.highlights li {
-  padding: 9px 0;
-}
-
-.stack-line {
-  font-size: 14px;
-  color: #b9bda9;
-}
-
-.credit {
-  margin-top: 28px;
-  color: var(--muted);
-  font-size: 15px;
-}
-
-.project-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 40px 28px;
-  margin: 36px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.project-cards a {
-  display: block;
-  text-decoration: none;
-}
-
-.project-cards img {
-  margin-bottom: 14px;
-  border: 1px solid var(--rule);
-}
-
-.project-cards a:hover img {
-  border-color: var(--accent);
-}
-
-.card-title {
-  font-size: 20px;
-  font-weight: 600;
-  text-decoration: underline 1px;
-  text-underline-offset: 4px;
-}
-
-.project-cards p {
-  margin-top: 6px;
-}
-
-@media (max-width: 760px) {
-  .page-main h1 {
-    font-size: 30px;
-  }
-
-  .prose {
-    font-size: 18px;
-  }
-
-  .post-nav {
-    grid-template-columns: 1fr;
-  }
-
-  .post-nav span:last-child {
-    text-align: left;
   }
 }

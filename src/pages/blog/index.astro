@@ -1,6 +1,7 @@
 ---
 import { getCollection } from "astro:content";
 import PageShell from "../../components/PageShell.astro";
+import { dotDate } from "../../utils";
 
 const posts = await getCollection("blog");
 posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
@@ -14,28 +15,35 @@ function preview(body = "") {
 }
 ---
 
-<PageShell title="Blog">
-  <p class="pixel">{posts.length} posts</p>
-  <h1>Blog</h1>
-  <p>Longer notes, updates, and things I'm thinking through.</p>
-  {
-    years.map((year) => (
-      <section>
-        <h2 class="year">{year}</h2>
-        <ul class="posts">
-          {posts
-            .filter((post) => post.data.date.getUTCFullYear() === year)
-            .map((post) => (
-              <li>
-                <time datetime={post.data.date.toISOString()}>{post.data.date.toISOString().slice(5, 10)}</time>
-                <span>
-                  <a href={`/blog/${post.id}/`}>{post.data.title}</a>
-                  <span class="post-preview">{preview(post.body)}</span>
-                </span>
-              </li>
-            ))}
-        </ul>
-      </section>
-    ))
-  }
+<PageShell title="Blog" section="blog">
+  <header class="page-intro">
+    <p class="page-label">{posts.length} posts</p>
+    <h1>Blog</h1>
+    <p class="page-blurb">Longer notes, updates, and things I'm thinking through.</p>
+  </header>
+
+  <div class="page-card">
+    {
+      years.map((year) => (
+        <section class="year">
+          <h2 class="page-label">{year}</h2>
+          <ul class="entries">
+            {posts
+              .filter((post) => post.data.date.getUTCFullYear() === year)
+              .map((post) => (
+                <li>
+                  <a href={`/blog/${post.id}/`}>
+                    <time class="entry-meta" datetime={post.data.date.toISOString().slice(0, 10)}>
+                      {dotDate(post.data.date).slice(5)}
+                    </time>
+                    <span class="entry-title">{post.data.title}</span>
+                    <span class="entry-line">{preview(post.body)}</span>
+                  </a>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))
+    }
+  </div>
 </PageShell>

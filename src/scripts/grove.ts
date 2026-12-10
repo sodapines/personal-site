@@ -10,7 +10,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { SectionId } from "../data/site";
 import { setSound, sfx, soundOn, unlock } from "./sound";
 
-type Section = { readonly id: SectionId; readonly title: string; readonly thing: string };
+type Section = { readonly id: SectionId; readonly title: string; readonly kana: string; readonly thing: string };
 
 type Thing = {
   id: SectionId;
@@ -567,10 +567,65 @@ function mailbox() {
   return group;
 }
 
+// a little noticeboard under its own roof, papered with what's new
+function noticeboard() {
+  const group = new THREE.Group();
+  const wood = paint(0.5);
+  const frame = place(new THREE.Group(), 0, 0, 0);
+  frame.rotation.z = -0.04;
+  [-1, 1].forEach((side) => {
+    frame.add(place(solid(new THREE.BoxGeometry(0.1, 1.8, 0.1), wood), side * 0.6, 0.9, 0));
+  });
+  // the board, with a lip around it
+  frame.add(place(solid(new RoundedBoxGeometry(1.3, 0.98, 0.06, 2, 0.02), paint(0.75)), 0, 1.18, 0));
+  frame.add(place(solid(new THREE.BoxGeometry(1.12, 0.82, 0.02), paint(0.18)), 0, 1.18, 0.035));
+  // a peaked roof to keep the rain off
+  [-1, 1].forEach((side) => {
+    const half = place(solid(new THREE.BoxGeometry(0.76, 0.05, 0.34), paint(0.35)), side * 0.33, 1.86, 0.02);
+    half.rotation.z = side * -0.42;
+    frame.add(half);
+  });
+
+  // notes pinned up at odd angles, one of them loose at the corner
+  const pin = new THREE.SphereGeometry(0.028, 8, 6);
+  const notes: [number, number, number, number, number][] = [
+    [-0.28, 1.5, 0.4, 0.34, 0.08],
+    [0.2, 1.48, 0.36, 0.28, -0.1],
+    [-0.22, 1.08, 0.44, 0.26, -0.05],
+  ];
+  notes.forEach(([x, y, w, h, tilt]) => {
+    const note = place(new THREE.Group(), x, y, 0.05);
+    note.rotation.z = tilt;
+    note.add(place(solid(new THREE.BoxGeometry(w, h, 0.01), paint(0.97), false), 0, -h / 2 + 0.03, 0));
+    // a couple of scribbled lines
+    [0.08, 0.15].forEach((drop, line) => {
+      const ink = place(solid(new THREE.BoxGeometry(w * (0.6 - line * 0.15), 0.03, 0.004), paint(0.1), false), -w * 0.08, -drop, 0.007);
+      note.add(ink);
+    });
+    note.add(place(solid(pin, paint(0.2)), 0, 0, 0.02));
+    frame.add(note);
+  });
+  const loose = live(place(new THREE.Group(), 0.26, 1.12, 0.05));
+  loose.add(place(solid(new THREE.BoxGeometry(0.32, 0.3, 0.01), paint(0.97), false), 0.0, -0.14, 0));
+  loose.add(place(solid(pin, paint(0.2)), 0, 0, 0.02));
+  frame.add(loose);
+  group.add(frame);
+  group.add(place(mushrooms(2, 11), -0.45, 0, 0.25));
+
+  animate(group, (time) => {
+    // the loose note lifts in the breeze now and then
+    const gust = Math.max(0, Math.sin(time * 0.9)) ** 3;
+    loose.rotation.x = -gust * 0.6 - Math.sin(time * 3.1) * 0.04;
+    loose.rotation.z = Math.sin(time * 1.3) * 0.08;
+  });
+  return group;
+}
+
 const builders: Record<SectionId, () => THREE.Group> = {
   about: bigPine,
   projects: signpost,
   blog: notebook,
+  updates: noticeboard,
   songs: radio,
   likes: sodaBottle,
   contact: mailbox,
@@ -581,6 +636,7 @@ const spots: Record<SectionId, [number, number, number]> = {
   about: [-2.7, 1.5, 0],
   projects: [-1.55, 3.2, 0.5],
   blog: [1.6, 3.1, -0.4],
+  updates: [0.05, 3.5, -0.3],
   songs: [-0.5, 3.0, -0.2],
   likes: [0.6, 3.0, 0],
   contact: [2.5, 3.1, -0.9],
@@ -700,7 +756,7 @@ const ditherShader = {
       bool grain = !sky && isGrain(color);
 
       float level = sky ? skyLevel(vUv) * (1.0 - uFocus) : tone(color, grain);
-      // the six things and props dim less than the scenery, so they stay the brightest thing around
+      // the things and props dim less than the scenery, so they stay the brightest thing around
       level *= grain ? mix(vignette(vUv), 1.0, 0.4) : vignette(vUv);
       // grain: an even, non-repeating pattern; no clumps, so shapes read cleanly
       float threshold = grain ? fract(52.9829189 * fract(dot(px, vec2(0.06711056, 0.00583715)))) : bayer8(px);
@@ -709,6 +765,12 @@ const ditherShader = {
       // things being pointed at are tinted red in the scene; draw them in the accent
       float warm = (color.r - color.g) / max(color.r, 0.002);
       float accent = sky ? 0.0 : step(0.3, warm) * step(0.004, color.r);
+      // sparkles are pure red in the scene (pointed-at things keep some green): they shine
+      // solid in the accent, even out in the dark
+      if (!sky && color.r > 0.5 && color.g < 0.05 * color.r && color.b < 0.05 * color.r) {
+        on = 1.0;
+        accent = 1.0;
+      }
       vec3 result = mix(uInk, mix(uPaper, uAccent, accent), on);
 
       float ink = 0.0;
@@ -986,7 +1048,7 @@ export function startGrove(sections: readonly Section[]) {
     decor(place(pebble, x, groundY(x, p.y) + 0.035, p.y, rand() * 3));
   }
 
-  // the six things
+  // the seven things
   const things: Thing[] = sections.map((section) => {
     const group = builders[section.id]();
     if (section.id !== "about") group.scale.setScalar(1.3);
@@ -1040,7 +1102,7 @@ export function startGrove(sections: readonly Section[]) {
   });
   const hitboxes = things.map((thing) => thing.group.children.at(-1)!);
 
-  // background firs, kept clear of the six things and the front of the island
+  // background firs, kept clear of the things and the front of the island
   const firLight = paint(0.06, false);
   const firDark = paint(0.035, false);
   const bark = paint(0.03, false);
@@ -1061,7 +1123,7 @@ export function startGrove(sections: readonly Section[]) {
     const angle = rand() * TAU;
     const distance = 2.6 + rand() * 2;
     const spotXZ = new THREE.Vector2(Math.sin(angle) * distance, Math.cos(angle) * distance);
-    // only behind the six things (as first seen), so nothing blocks them
+    // only behind the things (as first seen), so nothing blocks them
     if (Math.cos(angle + 0.35) > -0.15) continue;
     if (taken.some((other) => other.distanceTo(spotXZ) < 1.2)) continue;
     taken.push(spotXZ);
@@ -1231,6 +1293,38 @@ export function startGrove(sections: readonly Section[]) {
   fireflies.frustumCulled = false;
   scene.add(fireflies);
 
+  // four-point sparkles that twinkle in the air around the island. they have their own
+  // seed so adding them didn't move anything else
+  const sparkleRand = random(3939);
+  const sparkleShape = new THREE.Shape();
+  for (let i = 0; i <= 8; i++) {
+    const radius = i % 2 === 0 ? 1 : 0.26;
+    const angle = (i / 8) * TAU;
+    if (i === 0) sparkleShape.moveTo(0, radius);
+    else sparkleShape.lineTo(Math.sin(angle) * radius, Math.cos(angle) * radius);
+  }
+  const twinkles = Array.from({ length: 12 }, () => {
+    const angle = sparkleRand() * TAU;
+    const distance = 5.4 + sparkleRand() * 3.2;
+    return {
+      x: Math.sin(angle) * distance,
+      y: 0.5 + sparkleRand() * 6,
+      z: Math.cos(angle) * distance,
+      size: 0.2 + sparkleRand() * 0.16,
+      speed: 0.5 + sparkleRand() * 0.6,
+      phase: sparkleRand() * TAU,
+      spin: (sparkleRand() - 0.5) * 0.8,
+    };
+  });
+  // pure red is how the post pass knows a sparkle: it draws them solid in the accent
+  const sparkles = new THREE.InstancedMesh(
+    new THREE.ShapeGeometry(sparkleShape),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(1, 0, 0, THREE.LinearSRGBColorSpace), side: THREE.DoubleSide }),
+    twinkles.length,
+  );
+  sparkles.frustumCulled = false;
+  scene.add(sparkles);
+
   // soda bubbles drifting up around the island, and fizzing out of the bottle
   const bubbleCount = 90;
   const bubbles = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff }), bubbleCount);
@@ -1269,11 +1363,22 @@ export function startGrove(sections: readonly Section[]) {
   // ---------------------------------------------------------------- name tags
 
   const tags = new Map<SectionId, HTMLButtonElement>();
+  // the name, with its little Japanese caption underneath
+  function label(tag: HTMLButtonElement, section: Section) {
+    const title = document.createElement("span");
+    title.className = "tag-title";
+    title.textContent = section.title;
+    const kana = document.createElement("span");
+    kana.className = "tag-kana";
+    kana.lang = "ja";
+    kana.textContent = section.kana;
+    tag.replaceChildren(title, kana);
+  }
   for (const section of sections) {
     const tag = document.createElement("button");
     tag.type = "button";
     tag.className = "tag";
-    tag.textContent = section.title;
+    label(tag, section);
     // the menu already covers keyboards and screen readers
     tag.tabIndex = -1;
     tag.addEventListener("click", () => (opened === section.id ? close(true) : open(section.id)));
@@ -1601,7 +1706,7 @@ export function startGrove(sections: readonly Section[]) {
     framePanel();
     for (const piece of scenery) piece.goal = 1;
     for (const [tagId, tag] of tags) {
-      tag.textContent = byId.get(tagId)!.title;
+      label(tag, byId.get(tagId)!);
       tag.classList.remove("away");
     }
     // hand focus back to the menu only for keyboard users; focusing it after a click or tap
@@ -1754,6 +1859,9 @@ export function startGrove(sections: readonly Section[]) {
   // ?snapshot hides the labels and text, for making the link preview picture
   const snapshot = new URLSearchParams(location.search).has("snapshot");
   if (snapshot) root.classList.add("snapshot");
+  // and lets a script hold the opened thing still and turn it, for the home page's turning covers
+  const pose = { still: false, turn: 0, time: 1.2 };
+  if (snapshot) (window as unknown as { pose: typeof pose }).pose = pose;
 
   function frame(timestamp: number) {
     timer.update(timestamp);
@@ -1824,16 +1932,17 @@ export function startGrove(sections: readonly Section[]) {
         const goalLift = isOpen ? 0.85 : thing.id === pointed ? 0.3 : 0;
         thing.lift += (goalLift - thing.lift) * (1 - Math.exp(-dt * 7));
       }
-      const bob = isOpen && !reducedMotion ? Math.sin(time * 2.2) * 0.06 : 0;
+      const still = reducedMotion || pose.still;
+      const bob = isOpen && !still ? Math.sin(time * 2.2) * 0.06 : 0;
       thing.group.position.y = groundY(thing.group.position.x, thing.group.position.z) + thing.lift + bob;
       // swing with the pointer, settling back when it stops
       thing.sway.multiplyScalar(Math.exp(-dt * 5));
-      const wobble = isOpen && !reducedMotion ? Math.sin(time * 1.6) * 0.035 : 0;
+      const wobble = isOpen && !still ? Math.sin(time * 1.6) * 0.035 : 0;
       tiltEuler.set(thing.sway.y * 0.35, 0, -thing.sway.x * 0.35 + wobble);
       tilt.setFromEuler(tiltEuler);
-      face.setFromAxisAngle(UP, thing.facing);
+      face.setFromAxisAngle(UP, thing.facing + (isOpen ? pose.turn : 0));
       thing.group.quaternion.multiplyQuaternions(tilt, face);
-      (thing.group.userData.tick as Tick | undefined)?.(reducedMotion ? 1.2 : time);
+      (thing.group.userData.tick as Tick | undefined)?.(reducedMotion ? 1.2 : pose.still ? pose.time : time);
 
       const lit = thing.id === pointed && !isOpen;
       if (lit !== thing.lit) {
@@ -1884,6 +1993,20 @@ export function startGrove(sections: readonly Section[]) {
       fireflies.setMatrixAt(i, dummy.matrix);
     }
     fireflies.instanceMatrix.needsUpdate = true;
+
+    // sparkles face the camera, turn slowly, and only show now and then
+    for (let i = 0; i < twinkles.length; i++) {
+      const sparkle = twinkles[i];
+      const glow = reducedMotion ? 0.7 : Math.max(0, Math.sin(time * sparkle.speed + sparkle.phase)) ** 3;
+      dummy.position.set(sparkle.x, sparkle.y, sparkle.z);
+      dummy.quaternion.copy(camera.quaternion);
+      if (!reducedMotion) dummy.rotateZ(time * sparkle.spin);
+      dummy.scale.setScalar(sparkle.size * glow);
+      dummy.updateMatrix();
+      sparkles.setMatrixAt(i, dummy.matrix);
+    }
+    sparkles.instanceMatrix.needsUpdate = true;
+    dummy.quaternion.identity();
 
     // bubbles
     for (let i = 0; i < bubbleCount; i++) {

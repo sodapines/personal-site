@@ -1,0 +1,986 @@
+/* the home page: a song select (src/pages/index.astro, src/scripts/select.ts).
+   light and bright, unlike the rest of the site. each track brings its own three colors,
+   which the script swaps in: --color (its cover), --tint (the page) and --deep (text). */
+
+html:has(> body.ss-page) {
+  color-scheme: light;
+  --color: #ff5fa2;
+  --tint: #fff0f6;
+  --deep: #d6176f;
+  --text: #1c2440;
+  --quiet: #5b6280;
+  --line: #4a5370;
+  --bg: var(--tint);
+  --fg: var(--text);
+  --accent: var(--deep);
+  --round: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", system-ui, sans-serif;
+  --display: "Dela Gothic One", "Hiragino Sans", system-ui, sans-serif;
+}
+
+html:has(> body.ss-page),
+body.ss-page {
+  transition: background-color 0.4s;
+}
+
+body.ss-page {
+  font: 400 16px/1.6 var(--round);
+  color: var(--text);
+}
+
+body.ss-page ::selection {
+  background: var(--color);
+  color: #fff;
+}
+
+/* ---------------------------------------------------------------- */
+/* the plain page: no JavaScript, and what search engines read */
+
+.ss {
+  position: relative;
+  z-index: 0;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px 20px 80px;
+}
+
+.ss-watermark,
+.ss-stage,
+.ss-sound,
+.ss-hint {
+  display: none;
+}
+
+.ss-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 16px;
+}
+
+.ss-logo {
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.ss-tagline {
+  font-size: 14px;
+}
+
+.ss-wheel {
+  margin-top: 28px;
+}
+
+.ss-wheel ol {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ss-wheel li a {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 8px;
+  border-radius: 14px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.ss-wheel li a:hover {
+  background: color-mix(in srgb, #fff 70%, transparent);
+  color: var(--text);
+}
+
+.ss-wheel img {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 6px;
+}
+
+.ss-row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ss-row-title {
+  overflow: hidden;
+  font-family: var(--display);
+  font-size: 22px;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ss-row-arrow {
+  display: none;
+}
+
+/* the secret last track, faint at the end of the list */
+.ss-island {
+  opacity: 0.4;
+}
+
+.ss-card {
+  margin-top: 40px;
+}
+
+.ss-section + .ss-section {
+  margin-top: 48px;
+}
+
+.ss-section:focus {
+  outline: none;
+}
+
+.ss-section h2 {
+  margin-bottom: 12px;
+  font-family: var(--display);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+/* ---------------------------------------------------------------- */
+/* what's inside each section */
+
+.ss-section p + p,
+.ss-section p + dl {
+  margin-top: 12px;
+}
+
+.ss-section h3 {
+  margin: 22px 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--deep);
+}
+
+.ss-hello {
+  margin-bottom: 10px;
+  font-family: var(--display);
+  font-size: 26px;
+  line-height: 1.3;
+}
+
+.ss-portrait {
+  float: right;
+  width: 150px;
+  margin: 4px 0 12px 24px;
+  transform: rotate(2deg);
+}
+
+.ss-portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 14px 26px -14px color-mix(in srgb, var(--deep) 60%, transparent);
+}
+
+.ss-portrait figcaption {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--quiet);
+}
+
+.ss-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.ss-facts dt {
+  font-weight: 700;
+  color: var(--deep);
+}
+
+.ss-facts dd {
+  margin: 0;
+}
+
+.ss-entries,
+.ss-log,
+.ss-songs,
+.ss-likes,
+.ss-contact {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ss-entries li,
+.ss-log li,
+.ss-songs li,
+.ss-likes li,
+.ss-contact li {
+  border-bottom: 2px dashed color-mix(in srgb, var(--color) 30%, #fff);
+}
+
+.ss-entries li:last-child,
+.ss-log li:last-child,
+.ss-songs li:last-child,
+.ss-likes li:last-child,
+.ss-contact li:last-child {
+  border-bottom: 0;
+}
+
+.ss-entries a {
+  display: block;
+  padding: 14px 0;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.ss-entries a:hover .ss-entry-title {
+  color: var(--deep);
+}
+
+.ss-entry-meta {
+  display: block;
+  font-size: 14px;
+  color: var(--quiet);
+}
+
+.ss-entry-title {
+  display: block;
+  font-family: var(--display);
+  font-size: 24px;
+  line-height: 1.3;
+  transition: color 0.2s;
+}
+
+.ss-entry-line {
+  display: block;
+  margin-top: 2px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--line);
+}
+
+.ss-log li {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 4px 16px;
+  align-items: baseline;
+  padding: 14px 0;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.ss-log .ss-entry-meta {
+  font-variant-numeric: tabular-nums;
+}
+
+.ss-log li:first-child span {
+  font-weight: 700;
+}
+
+.ss-more {
+  display: inline-block;
+  margin-top: 16px;
+  font-weight: 700;
+  color: var(--deep);
+  text-decoration: none;
+}
+
+.ss-more:hover {
+  text-decoration: underline 2px;
+}
+
+.ss-songs {
+  counter-reset: song;
+}
+
+.ss-songs li {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  align-items: baseline;
+  padding: 14px 0;
+  counter-increment: song;
+}
+
+.ss-songs li::before {
+  content: counter(song);
+  grid-row: span 2;
+  font-family: var(--display);
+  font-size: 34px;
+  line-height: 1;
+  color: var(--color);
+}
+
+.ss-songs a {
+  font-family: var(--display);
+  font-size: 24px;
+  line-height: 1.3;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.ss-songs a:hover {
+  color: var(--deep);
+}
+
+.ss-songs .ss-entry-meta {
+  grid-column: 2;
+}
+
+.ss-likes li {
+  padding: 14px 0;
+  font-family: var(--display);
+  font-size: 24px;
+  line-height: 1.3;
+}
+
+.ss-contact li {
+  padding: 14px 0;
+}
+
+.ss-contact a {
+  font-family: var(--display);
+  font-size: 26px;
+  line-height: 1.3;
+  color: var(--deep);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.ss-contact a:hover {
+  text-decoration: underline 2px;
+}
+
+/* ---------------------------------------------------------------- */
+/* the song select (JavaScript on) */
+
+html.ss-live .ss {
+  --jacket: min(440px, calc(100cqh - 380px), 36cqw);
+  --stage-left: clamp(32px, 7.6cqw, 112px);
+  position: fixed;
+  inset: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  /* clip, not hidden: a link like /#about would otherwise scroll this to the section */
+  overflow: clip;
+}
+
+/* the track's name in Japanese, huge and faint behind everything */
+html.ss-live .ss-watermark {
+  display: block;
+  position: absolute;
+  bottom: -0.24em;
+  left: -0.12em;
+  z-index: -1;
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(120px, 14cqw, 220px);
+  line-height: 1;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--color) 13%, var(--tint));
+  pointer-events: none;
+  user-select: none;
+  transition: color 0.4s;
+}
+
+html.ss-live .ss-top {
+  position: absolute;
+  top: 40px;
+  right: 56px;
+  left: 64px;
+  z-index: 20;
+}
+
+html.ss-live .ss-sound {
+  display: block;
+  align-self: center;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 8px;
+  background: none;
+  border: 0;
+  font: 700 14px var(--round);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.ss-sound:hover {
+  color: var(--deep);
+}
+
+.ss-sound[aria-pressed="false"] {
+  color: var(--quiet);
+  text-decoration: line-through;
+}
+
+/* the selected track, big, on the left */
+html.ss-live .ss-stage {
+  display: flex;
+  position: absolute;
+  top: 96px;
+  bottom: 48px;
+  left: var(--stage-left);
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  width: min(560px, 42cqw);
+}
+
+.ss-stage-art {
+  cursor: pointer;
+}
+
+.ss-jacket {
+  display: block;
+  width: var(--jacket);
+  height: var(--jacket);
+  border-radius: 8px;
+  box-shadow: 0 26px 44px -16px color-mix(in srgb, var(--deep) 45%, transparent);
+  transform: rotate(-2deg);
+  image-rendering: pixelated;
+  transition:
+    width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 0.3s,
+    box-shadow 0.4s;
+}
+
+/* on screens with big pixels, smooth scaling keeps the dots even */
+@media (max-resolution: 1.5dppx) {
+  .ss-jacket {
+    image-rendering: auto;
+  }
+}
+
+html.ss-ready .ss-jacket {
+  animation: ss-float 6s ease-in-out infinite;
+}
+
+@keyframes ss-float {
+  50% {
+    translate: 0 -8px;
+  }
+}
+
+html:not(.ss-open) .ss-stage-art:hover .ss-jacket {
+  transform: rotate(-1deg) translateY(-4px);
+}
+
+.ss-number {
+  margin-top: 30px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--deep);
+}
+
+.ss-title {
+  font-family: var(--display);
+  font-size: clamp(38px, 3.8cqw, 54px);
+  line-height: 1.1;
+  transition: font-size 0.4s;
+}
+
+.ss-kana {
+  margin: 2px 0 10px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--deep);
+}
+
+.ss-blurb {
+  max-width: 32em;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.ss-back {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: 22px;
+  padding: 0 18px;
+  background: #fff;
+  border: 2px solid var(--text);
+  border-radius: 999px;
+  font: 700 14px var(--round);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.ss-back:hover {
+  background: var(--text);
+  color: #fff;
+}
+
+.ss-key {
+  font-weight: 400;
+  color: var(--quiet);
+}
+
+.ss-back:hover .ss-key {
+  color: inherit;
+}
+
+/* the list of tracks on the right, which spins to keep the selected one in place */
+html.ss-live .ss-wheel {
+  position: absolute;
+  top: 88px;
+  right: clamp(24px, 6cqw, 100px);
+  bottom: 64px;
+  left: 53%;
+  margin: 0;
+  transition:
+    opacity 0.3s,
+    transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s;
+}
+
+html.ss-live .ss-wheel ol {
+  display: block;
+  position: relative;
+  height: 100%;
+}
+
+html.ss-live .ss-wheel li {
+  position: absolute;
+  top: var(--center, 40%);
+  left: 0;
+  right: var(--x, 0px);
+  opacity: max(var(--o, 1), var(--hover, 0));
+  transform: translate(var(--x, 0px), calc(var(--y, 0px) - 50%));
+}
+
+html.ss-ready .ss-wheel li {
+  transition:
+    transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+    right 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.24s;
+}
+
+html.ss-ready .ss-wheel li.jump {
+  transition: none;
+}
+
+html.ss-live .ss-wheel li:hover {
+  --hover: 0.9;
+}
+
+html.ss-live .ss-wheel li a {
+  margin: 0;
+  padding: 0 16px;
+  transition:
+    background-color 0.3s,
+    box-shadow 0.3s,
+    padding 0.3s;
+}
+
+/* until it's found, the secret track isn't in the list at all */
+html.ss-live .ss-island.locked {
+  display: none;
+}
+
+/* found: it drops in with a little pop */
+html.ss-live .ss-island.revealed a {
+  animation: ss-reveal 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes ss-reveal {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+html.ss-live .ss-wheel li img {
+  transition:
+    width 0.3s,
+    height 0.3s;
+}
+
+html.ss-live .ss-row-title {
+  font-size: 24px;
+}
+
+html.ss-live .ss-wheel a[aria-current] {
+  padding: 12px 16px;
+  background: #fff;
+  box-shadow: 0 14px 30px -14px color-mix(in srgb, var(--deep) 50%, transparent);
+}
+
+html.ss-live .ss-wheel a[aria-current] img {
+  width: 96px;
+  height: 96px;
+}
+
+html.ss-ready .ss-wheel a[aria-current] {
+  animation: ss-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes ss-pulse {
+  50% {
+    box-shadow:
+      0 14px 30px -14px color-mix(in srgb, var(--deep) 50%, transparent),
+      0 0 0 6px color-mix(in srgb, var(--color) 22%, transparent);
+  }
+}
+
+html.ss-ready .ss-wheel a[aria-current] .ss-row-arrow {
+  animation: ss-nudge 1.2s ease-in-out infinite;
+}
+
+@keyframes ss-nudge {
+  50% {
+    translate: 4px 0;
+  }
+}
+
+html.ss-live .ss-wheel a[aria-current] .ss-row-title {
+  font-size: clamp(26px, 2.4cqw, 34px);
+  line-height: 1.2;
+  color: var(--deep);
+}
+
+html.ss-live .ss-wheel a[aria-current] .ss-row-arrow {
+  display: block;
+  font-size: 22px;
+  color: var(--deep);
+}
+
+html.ss-live .ss-hint {
+  display: block;
+  position: absolute;
+  right: 64px;
+  bottom: 30px;
+  font-size: 14px;
+  color: var(--quiet);
+  transition: opacity 0.3s;
+}
+
+/* the opened section: a white card that slides in where the list was */
+html.ss-live .ss-card {
+  position: absolute;
+  top: 104px;
+  right: clamp(24px, 4cqw, 64px);
+  left: calc(var(--stage-left) + min(380px, 28cqw) + 64px);
+  max-width: 880px;
+  max-height: calc(100% - 144px);
+  margin: 0;
+  padding: 28px 36px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 24px 50px -24px color-mix(in srgb, var(--deep) 50%, transparent);
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(48px);
+  transition:
+    opacity 0.3s,
+    transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s 0.4s;
+}
+
+html.ss-live .ss-section + .ss-section {
+  margin-top: 0;
+}
+
+html.ss-live .ss-section h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+html.ss-open .ss {
+  --jacket: min(340px, calc(100cqh - 440px), 26cqw);
+}
+
+html.ss-open .ss-stage {
+  width: min(380px, 28cqw);
+}
+
+html.ss-open .ss-title {
+  font-size: clamp(32px, 3.2cqw, 48px);
+}
+
+html.ss-open .ss-blurb {
+  font-size: 16px;
+}
+
+html.ss-open .ss-back {
+  display: inline-flex;
+}
+
+html.ss-open .ss-stage-art {
+  cursor: default;
+}
+
+html.ss-open .ss-wheel {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(-32px);
+  transition:
+    opacity 0.25s,
+    transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s 0.4s;
+}
+
+html.ss-open .ss-hint {
+  opacity: 0;
+}
+
+html.ss-open .ss-card {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.3s,
+    transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s;
+}
+
+/* leaving for the island: the page fades to its night color first */
+html.ss-leaving .ss::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #0e1626;
+  animation: ss-night 0.36s ease-in forwards;
+}
+
+@keyframes ss-night {
+  from {
+    opacity: 0;
+  }
+}
+
+/* big screens: the song select fills the window and nothing scrolls but the card */
+@media (min-width: 760px) and (min-height: 540px) {
+  html.ss-live:has(> body.ss-page),
+  html.ss-live body.ss-page {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  /* laid out at laptop size, then scaled up by --k (1 to 1.6, set by the script) to fill
+     big windows; cqw and cqh above measure this box, so they scale along with it */
+  html.ss-live .ss {
+    container-type: size;
+    inset: 0 auto auto 0;
+    width: calc(100vw / var(--k, 1));
+    height: calc(100vh / var(--k, 1));
+    transform: scale(var(--k, 1));
+    transform-origin: 0 0;
+  }
+
+  /* faint dots drifting up behind everything */
+  html.ss-live .ss-drift {
+    display: block;
+    position: fixed;
+    inset: 0;
+    /* under the song select, which comes after it with the same z-index */
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+}
+
+.ss-drift {
+  display: none;
+}
+
+/* phones and short windows: the list is a plain list, and a track opens as its own page */
+@media (max-width: 759px), (max-height: 539px) {
+  html.ss-live .ss {
+    position: relative;
+    inset: auto;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 20px 12px 64px;
+    overflow: visible;
+  }
+
+  html.ss-live .ss-watermark {
+    display: none;
+  }
+
+  html.ss-live .ss-top {
+    position: static;
+    padding: 4px 96px 0 8px;
+  }
+
+  html.ss-live .ss-logo {
+    font-size: 22px;
+  }
+
+  html.ss-live .ss-sound {
+    position: absolute;
+    top: 12px;
+    right: 8px;
+  }
+
+  html.ss-live .ss-stage,
+  html.ss-live .ss-hint,
+  html.ss-live .ss-card {
+    display: none;
+  }
+
+  html.ss-live .ss-wheel {
+    position: static;
+    margin-top: 20px;
+  }
+
+  html.ss-live .ss-wheel ol {
+    display: grid;
+    height: auto;
+  }
+
+  html.ss-live .ss-wheel li {
+    position: static;
+    opacity: 1;
+    transform: none;
+  }
+
+  /* phones can't spin the list, so the secret waits far down the page instead */
+  html.ss-live .ss-wheel .ss-island,
+  html.ss-live .ss-wheel .ss-island.locked {
+    display: block;
+    margin-top: 80vh;
+    opacity: 0.4;
+  }
+
+  html.ss-live .ss-wheel li a,
+  html.ss-live .ss-wheel a[aria-current] {
+    padding: 8px;
+    background: none;
+    box-shadow: none;
+  }
+
+  html.ss-live .ss-wheel a[aria-current] img {
+    width: 64px;
+    height: 64px;
+  }
+
+  html.ss-live .ss-row-title,
+  html.ss-live .ss-wheel a[aria-current] .ss-row-title {
+    font-size: 22px;
+    color: inherit;
+  }
+
+  html.ss-live .ss-wheel a[aria-current] .ss-row-arrow {
+    display: none;
+  }
+
+  html.ss-open .ss {
+    --jacket: 112px;
+  }
+
+  html.ss-open .ss-wheel {
+    display: none;
+  }
+
+  html.ss-open .ss-stage {
+    display: block;
+    position: static;
+    width: auto;
+    margin-top: 24px;
+    padding: 0 8px;
+  }
+
+  html.ss-open .ss-stage-art {
+    display: grid;
+    grid-template-columns: var(--jacket) 1fr;
+    column-gap: 18px;
+    align-items: center;
+  }
+
+  html.ss-open .ss-jacket {
+    grid-row: span 3;
+    border-radius: 6px;
+    box-shadow: 0 14px 24px -12px color-mix(in srgb, var(--deep) 45%, transparent);
+    image-rendering: auto;
+  }
+
+  html.ss-open .ss-number {
+    margin-top: 0;
+    align-self: end;
+  }
+
+  html.ss-open .ss-title {
+    font-size: 30px;
+  }
+
+  html.ss-open .ss-kana {
+    margin: 0;
+    align-self: start;
+  }
+
+  html.ss-open .ss-blurb {
+    grid-column: 1 / -1;
+    margin-top: 16px;
+  }
+
+  html.ss-open .ss-back {
+    margin-top: 16px;
+  }
+
+  html.ss-open .ss-card {
+    display: block;
+    position: static;
+    max-height: none;
+    margin-top: 20px;
+    padding: 20px;
+    overflow: visible;
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+  }
+
+  .ss-portrait {
+    width: 112px;
+    margin-left: 16px;
+  }
+
+  .ss-entry-title,
+  .ss-songs a,
+  .ss-likes li {
+    font-size: 21px;
+  }
+
+  .ss-log li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.ss-live *,
+  html:has(> body.ss-page),
+  body.ss-page {
+    transition: none !important;
+  }
+
+  html.ss-live *,
+  html.ss-live .ss-wheel a[aria-current] {
+    animation: none !important;
+  }
+
+  html.ss-live .ss-drift {
+    display: none;
+  }
+}

@@ -19,12 +19,14 @@ const { project, previous, next } = Astro.props;
 const name = "name" in project ? project.name : undefined;
 ---
 
-<PageShell title={project.title} description={project.about} image={project.image}>
-  <article class="project-page">
-    <p class="pixel">{project.date}</p>
-    <h1>{project.title}</h1>
-    {name && <p class="project-name pixel">{name}</p>}
-    <p class="lede">{project.overview}</p>
+<PageShell title={project.title} description={project.about} image={project.image} section="projects">
+  <article>
+    <header class="page-intro">
+      <p class="page-label">{project.date}</p>
+      <h1>{project.title}</h1>
+      {name && <p class="project-name">{name}</p>}
+      <p class="page-blurb">{project.overview}</p>
+    </header>
 
     <figure class="project-shot">
       <a href={project.url}>
@@ -32,20 +34,22 @@ const name = "name" in project ? project.name : undefined;
       </a>
     </figure>
 
-    <a class="visit pixel-button" href={project.url}>{project.linkLabel} <span aria-hidden="true">-&gt;</span></a>
+    <a class="project-visit" href={project.url}>{project.linkLabel} <span aria-hidden="true">→</span></a>
 
-    <h2>highlights</h2>
-    <ul class="list highlights">{project.highlights.map((line) => <li>{line}</li>)}</ul>
+    <div class="page-card project-facts">
+      <h2 class="page-label">highlights</h2>
+      <ul class="project-highlights">{project.highlights.map((line) => <li>{line}</li>)}</ul>
 
-    <h2>built with</h2>
-    <p class="stack-line pixel">{project.stack}</p>
+      <h2 class="page-label">built with</h2>
+      <p>{project.stack}</p>
 
-    {"credit" in project && <p class="credit">{project.credit}</p>}
+      {"credit" in project && <p class="project-credit">{project.credit}</p>}
+    </div>
   </article>
 
-  <nav class="post-nav" aria-label="More projects">
-    <span>{previous && <a href={`/projects/${previous.slug}/`}><span aria-hidden="true">&lt;-</span> {previous.title}</a>}</span>
+  <nav class="page-nav" aria-label="More projects">
+    <span>{previous && <a href={`/projects/${previous.slug}/`}><span aria-hidden="true">←</span> {previous.title}</a>}</span>
     <a href="/projects/">all projects</a>
-    <span>{next && <a href={`/projects/${next.slug}/`}>{next.title} <span aria-hidden="true">-&gt;</span></a>}</span>
+    <span>{next && <a href={`/projects/${next.slug}/`}>{next.title} <span aria-hidden="true">→</span></a>}</span>
   </nav>
 </PageShell>

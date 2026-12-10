@@ -1,23 +1,36 @@
 ---
+// the frame around the blog, the projects and the 404: a header, the page, and a footer.
+// bright like the home page, in the colors of one of its tracks (sections in src/data/site.ts)
+import "@fontsource/dela-gothic-one/400.css";
+import "@fontsource/m-plus-rounded-1c/400.css";
+import "@fontsource/m-plus-rounded-1c/700.css";
+import "../styles/pages.css";
 import Base from "../layouts/Base.astro";
+import { secret, sections, type SectionId } from "../data/site";
 
 interface Props {
   title?: string;
   description?: string;
   image?: string;
   type?: "website" | "article";
+  /** whose colors the page wears: a track from the home page, or the secret one's */
+  section: SectionId | "secret";
 }
 
-const { title, description, image, type } = Astro.props;
+const { title, description, image, type, section } = Astro.props;
 const path = Astro.url.pathname;
+const colors = section === "secret" ? secret : sections.find((track) => track.id === section)!;
+const palette = `:root{--color:${colors.color};--tint:${colors.tint};--deep:${colors.deep}}`;
 ---
 
-<Base title={title} description={description} image={image} type={type}>
+<Base title={title} description={description} image={image} type={type} bodyClass="inner" themeColor={colors.tint}>
+  <style is:inline slot="head" set:html={palette} />
+
   <div class="page">
     <header class="page-header">
-      <a class="home" href="/">sodapines</a>
+      <a class="page-home" href="/">sdp.moe</a>
       <nav aria-label="Main navigation">
-        <a href="/">the island</a>
+        <a href="/">home</a>
         <a href="/projects/" aria-current={path.startsWith("/projects") ? "page" : undefined}>projects</a>
         <a href="/blog/" aria-current={path.startsWith("/blog") ? "page" : undefined}>blog</a>
       </nav>
@@ -28,7 +41,7 @@ const path = Astro.url.pathname;
     </main>
 
     <footer class="page-footer">
-      <p class="pixel">© {new Date().getFullYear()} kzen · so you found sdp.moe...</p>
+      <p>© {new Date().getFullYear()} kzen · so you found sdp.moe...</p>
     </footer>
   </div>
 </Base>
