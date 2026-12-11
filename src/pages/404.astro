@@ -1,28 +1,18 @@
 ---
 import PageShell from "../components/PageShell.astro";
+import PixelArt from "../components/PixelArt.astro";
 // a little lost pine
 import { pine } from "../data/pine";
 ---
 
-<PageShell title="Not found" description="This page isn't on the island." section="secret">
+<PageShell title="Not found" description="Nothing here." section="secret">
   <div class="page-card lost">
-    <svg
-      class="lost-pine"
-      viewBox={`0 0 ${pine[0].length} ${pine.length}`}
-      shape-rendering="crispEdges"
-      aria-hidden="true"
-    >
-      {
-        pine.flatMap((row, y) =>
-          [...row].map((cell, x) => (cell === "#" ? <rect x={x} y={y} width="1" height="1" /> : null)),
-        )
-      }
-    </svg>
+    <PixelArt class="lost-pine" rows={pine} />
     <p class="page-label">error 404</p>
-    <h1>This part of the island isn't here.</h1>
+    <h1>Huh, there's nothing here.</h1>
     <p>
-      The page you're looking for might have moved, or the link has a typo in it. Either way, there's
-      nothing growing here.
+      This page might've moved, or the link's got a typo in it. Either way, nothing's growing here.
+      Try one of these instead:
     </p>
     <ul class="lost-links">
       <li><a href="/">back home</a></li>

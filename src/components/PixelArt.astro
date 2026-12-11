@@ -1,0 +1,16 @@
+---
+// a picture drawn in pixels from rows of text ("#" is a pixel), filled with the current color.
+// it's one shape, each row's runs of pixels joined, so no faint seams show between pixels when scaled
+interface Props {
+  rows: readonly string[];
+  class?: string;
+}
+const { rows, class: className } = Astro.props;
+const shape = rows
+  .flatMap((row, y) => [...row.matchAll(/#+/g)].map((run) => `M${run.index} ${y}h${run[0].length}v1h-${run[0].length}z`))
+  .join("");
+---
+
+<svg class={className} viewBox={`0 0 ${rows[0].length} ${rows.length}`} shape-rendering="crispEdges" aria-hidden="true">
+  <path d={shape} />
+</svg>

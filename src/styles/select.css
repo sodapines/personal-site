@@ -225,7 +225,6 @@ body.ss-page ::selection {
 .ss-entries li,
 .ss-log li,
 .ss-songs li,
-.ss-likes li,
 .ss-contact li {
   border-bottom: 2px dashed color-mix(in srgb, var(--color) 30%, #fff);
 }
@@ -233,7 +232,6 @@ body.ss-page ::selection {
 .ss-entries li:last-child,
 .ss-log li:last-child,
 .ss-songs li:last-child,
-.ss-likes li:last-child,
 .ss-contact li:last-child {
   border-bottom: 0;
 }
@@ -307,42 +305,177 @@ body.ss-page ::selection {
 
 .ss-songs li {
   display: grid;
-  grid-template-columns: 52px 1fr;
-  align-items: baseline;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
   padding: 14px 0;
   counter-increment: song;
 }
 
 .ss-songs li::before {
   content: counter(song);
-  grid-row: span 2;
   font-family: var(--display);
   font-size: 34px;
   line-height: 1;
   color: var(--color);
 }
 
+/* each song is one link, like a row in a playlist: its picture, its name, and a play cue */
 .ss-songs a {
-  font-family: var(--display);
-  font-size: 24px;
-  line-height: 1.3;
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
   color: var(--text);
   text-decoration: none;
 }
 
-.ss-songs a:hover {
-  color: var(--deep);
+.ss-song-pic {
+  position: relative;
+  display: block;
+  transform: rotate(-1.5deg);
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.ss-songs .ss-entry-meta {
-  grid-column: 2;
+.ss-song-thumb {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+  /* a soft ring, so a mostly white picture still reads on the white card */
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color) 35%, #fff);
+  image-rendering: pixelated;
 }
 
-.ss-likes li {
-  padding: 14px 0;
+/* the play mark on the picture: phones only, where there's no room for "watch" */
+.ss-song-badge {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  display: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding-left: 2px;
+  border-radius: 50%;
+  font-size: 9px;
+  color: #fff;
+  background: var(--color);
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.ss-whole {
+  white-space: nowrap;
+}
+
+.ss-song-title {
+  display: block;
   font-family: var(--display);
   font-size: 24px;
   line-height: 1.3;
+  text-wrap: balance;
+}
+
+.ss-song-watch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--deep);
+  background: color-mix(in srgb, var(--color) 14%, #fff);
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+.ss-song-play {
+  font-size: 10px;
+}
+
+.ss-songs a:hover .ss-song-title {
+  color: var(--deep);
+}
+
+.ss-songs a:hover .ss-song-pic {
+  transform: rotate(-3deg) translateY(-3px) scale(1.04);
+}
+
+.ss-songs a:hover .ss-song-watch {
+  color: #fff;
+  background: var(--color);
+}
+
+/* things i like: a pixel picture for each, stuck on a little dotted tile */
+.ss-likes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  padding: 8px 0 4px;
+}
+
+.ss-likes li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.ss-like-pic {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--color) 22%, transparent) 1px, transparent 1.6px) 0 0 / 10px 10px,
+    color-mix(in srgb, var(--color) 9%, #fff);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color) 30%, #fff);
+  transform: rotate(var(--tilt, -2deg));
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ss-likes li:nth-child(3n + 2) .ss-like-pic {
+  --tilt: 1.5deg;
+}
+
+.ss-likes li:nth-child(3n) .ss-like-pic {
+  --tilt: -1deg;
+}
+
+.ss-like-pic svg {
+  width: 56%;
+  height: auto;
+  fill: var(--color);
+}
+
+.ss-like-name {
+  font-family: var(--display);
+  font-size: 20px;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* calm until touched: the tile straightens up and its picture hops twice, a pixel at a time */
+.ss-likes li:hover .ss-like-pic {
+  transform: rotate(0deg) translateY(-4px);
+}
+
+.ss-likes li:hover .ss-like-pic svg {
+  animation: ss-hop 0.36s steps(1, end) 2;
+}
+
+@keyframes ss-hop {
+  0%,
+  100% {
+    transform: none;
+  }
+
+  50% {
+    transform: translateY(-6.25%);
+  }
 }
 
 .ss-contact li {
@@ -570,6 +703,8 @@ html:not(.ss-open) .ss-stage-art:active .ss-jacket {
   max-width: 32em;
   font-size: 17px;
   line-height: 1.5;
+  /* no single word left alone on the last line */
+  text-wrap: pretty;
 }
 
 .ss-back {
@@ -1057,9 +1192,50 @@ html.ss-leaving .ss::after {
   }
 
   .ss-entry-title,
-  .ss-songs a,
-  .ss-likes li {
+  .ss-song-title {
     font-size: 21px;
+  }
+
+  /* phones: one thing a row, its picture beside its name */
+  .ss-likes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .ss-likes li {
+    flex-direction: row;
+    gap: 18px;
+  }
+
+  .ss-like-pic {
+    flex: none;
+    width: 76px;
+  }
+
+  .ss-like-name {
+    text-align: left;
+  }
+
+  /* phones: a smaller number and picture, and the play mark moves onto the picture */
+  .ss-songs li {
+    grid-template-columns: 30px minmax(0, 1fr);
+  }
+
+  .ss-songs li::before {
+    font-size: 28px;
+  }
+
+  .ss-songs a {
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .ss-song-watch {
+    display: none;
+  }
+
+  .ss-song-badge {
+    display: grid;
   }
 
   .ss-log li {

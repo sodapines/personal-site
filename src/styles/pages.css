@@ -127,8 +127,9 @@ body.inner ::selection {
 }
 
 .page-blurb {
-  max-width: 34em;
   margin-top: 14px;
+  /* no single word left alone on the last line */
+  text-wrap: pretty;
   font-size: 17px;
   line-height: 1.6;
   color: var(--line);
@@ -178,6 +179,7 @@ body.inner ::selection {
 .project-list li,
 .project-highlights li {
   border-bottom: 2px dashed var(--dash);
+  text-wrap: pretty;
 }
 
 .entries li:last-child,
@@ -404,7 +406,7 @@ body.inner ::selection {
 }
 
 /* a project's own page */
-.project-name {
+.project-tagline {
   margin-top: 4px;
   font-size: 18px;
   font-weight: 700;

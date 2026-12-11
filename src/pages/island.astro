@@ -5,6 +5,8 @@ import { getCollection } from "astro:content";
 import Base from "../layouts/Base.astro";
 import { aboutMe, contact, favorites, interests, likes, projects, sections, status, updates } from "../data/site";
 
+const blurb = (id: string) => sections.find((section) => section.id === id)!.blurb;
+
 const posts = await getCollection("blog");
 posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 ---
@@ -96,7 +98,7 @@ posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
     <section class="plain-section" id="blog" data-section="blog">
       <h2>blog</h2>
       <div class="content">
-        <p>Longer notes, updates, and things I'm thinking through.</p>
+        <p>{blurb("blog")}</p>
         <ul class="posts">
           {posts.slice(0, 5).map((post) => (
             <li>
@@ -112,7 +114,7 @@ posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
     <section class="plain-section" id="updates" data-section="updates">
       <h2>updates</h2>
       <div class="content">
-        <p>What's new on the site and in my projects, newest first.</p>
+        <p>{blurb("updates")}</p>
         <ul class="posts">
           {updates.map((update) => (
             <li>
@@ -125,14 +127,14 @@ posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
     </section>
 
     <section class="plain-section" id="songs" data-section="songs">
-      <h2>top 5 songs</h2>
+      <h2>favorite songs</h2>
       <div class="content">
-        <p>My five favorite VOCALOID songs, in order.</p>
+        <p>{blurb("songs")}</p>
         <ol class="songs">
           {favorites.map((favorite) => (
             <li>
               <span>
-                <a href={favorite.url}>{favorite.song}</a>
+                <a href={favorite.url} target="_blank" rel="noopener">{favorite.song}</a>
                 <span class="meta">
                   {favorite.producer} · {favorite.vocal}
                 </span>
@@ -146,21 +148,21 @@ posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
     <section class="plain-section" id="likes" data-section="likes">
       <h2>things i like</h2>
       <div class="content">
-        <p>Things I like right now, in no particular order.</p>
-        <ul class="list">{likes.map((like) => <li>{like}</li>)}</ul>
+        <p>{blurb("likes")}</p>
+        <ul class="list">{likes.map((like) => <li>{like.name}</li>)}</ul>
       </div>
     </section>
 
     <section class="plain-section" id="contact" data-section="contact">
       <h2>contact</h2>
       <div class="content">
-        <p>Email is the best place to reach me. GitHub is there for code and public stuff.</p>
+        <p>{blurb("contact")}</p>
         <ul class="list">
           <li>
             <a href={`mailto:${contact.email}`}>{contact.email}</a>
           </li>
           <li>
-            <a href={contact.github}>github: sodapines</a>
+            <a href={contact.github} target="_blank" rel="noopener">github: sodapines</a>
           </li>
         </ul>
       </div>

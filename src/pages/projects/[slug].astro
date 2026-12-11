@@ -16,7 +16,6 @@ interface Props {
 }
 
 const { project, previous, next } = Astro.props;
-const name = "name" in project ? project.name : undefined;
 ---
 
 <PageShell title={project.title} description={project.about} image={project.image} section="projects">
@@ -24,17 +23,17 @@ const name = "name" in project ? project.name : undefined;
     <header class="page-intro">
       <p class="page-label">{project.date}</p>
       <h1>{project.title}</h1>
-      {name && <p class="project-name">{name}</p>}
+      <p class="project-tagline">{project.tagline}</p>
       <p class="page-blurb">{project.overview}</p>
     </header>
 
     <figure class="project-shot">
-      <a href={project.url}>
-        <img src={project.image} alt={`A screenshot of ${name ?? project.title}`} width="1360" height="850" />
+      <a href={project.url} target="_blank" rel="noopener">
+        <img src={project.image} alt={`A screenshot of ${project.title}`} width="1360" height="850" />
       </a>
     </figure>
 
-    <a class="project-visit" href={project.url}>{project.linkLabel} <span aria-hidden="true">→</span></a>
+    <a class="project-visit" href={project.url} target="_blank" rel="noopener">{project.linkLabel} <span aria-hidden="true">→</span></a>
 
     <div class="page-card project-facts">
       <h2 class="page-label">highlights</h2>

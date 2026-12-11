@@ -37,3 +37,13 @@ const summary = opening.length > 160 ? `${opening.slice(0, 160).replace(/\s+\S*$
     <span>{newer && <a href={`/blog/${newer.id}/`}>{newer.data.title} <span aria-hidden="true">→</span></a>}</span>
   </nav>
 </PageShell>
+
+<script>
+  // links to other sites in a post open in a new tab, like the rest of the site's
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(".prose a[href^='http']")) {
+    if (link.host !== location.host) {
+      link.target = "_blank";
+      link.rel = "noopener";
+    }
+  }
+</script>

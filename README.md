@@ -33,6 +33,7 @@ The filename becomes the URL, so `my-post.md` lives at `/blog/my-post/`.
 - `src/scripts/drift.ts` - the faint dots drifting up behind the home page
 - `src/scripts/motion.ts` - the small animator the home page's moves run on (see below)
 - `public/jackets/` - the track covers, one for each thing on the island; `public/jackets/turn/` - the same things turning, as animated PNGs
+- `public/songs/` - each favorite song's YouTube thumbnail in two tones, made by `scripts/song-thumbs.py`
 - `src/pages/island.astro` - the old floating pine island, now a secret at `/island/`
 - `src/scripts/grove.ts` - the island itself (three.js under one spotlight, then dithered to two tones with ink outlines)
 - `src/pages/blog/` - the blog list and post pages
@@ -77,12 +78,16 @@ window, so sizes in `select.css` use `cqw`/`cqh` (the scaled box) rather than `v
 
 To add an update, put a line at the top of `updates` in `src/data/site.ts`.
 
+To change a favorite song, edit `favorites` in `src/data/site.ts`, then make its thumbnail from the video's id
+(the `v=` part of its YouTube link): `python3 scripts/song-thumbs.py <id>`. It saves
+`public/songs/<id>.png`, dithered to orange and white like the covers.
+
 Without JavaScript, the home page shows the list and then every section as a plain column of text.
 
 ## The island
 
 Each of the seven things on the island opens one section: the big pine (about), the signpost (projects),
-the notebook (blog), the noticeboard (updates), the radio (top 5 songs), the soda bottle (things i like), and the mailbox (contact).
+the notebook (blog), the noticeboard (updates), the radio (favorite songs), the soda bottle (things i like), and the mailbox (contact).
 `/island/#blog` and friends open a section directly.
 
 To change what a section says, edit `src/data/site.ts` or the matching `<section>` in `island.astro`

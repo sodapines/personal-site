@@ -7,7 +7,9 @@ import "@fontsource/m-plus-rounded-1c/400.css";
 import "@fontsource/m-plus-rounded-1c/700.css";
 import "../styles/select.css";
 import { getCollection } from "astro:content";
+import PixelArt from "../components/PixelArt.astro";
 import Wordmark from "../components/Wordmark.astro";
+import { icons } from "../data/icons";
 import Base from "../layouts/Base.astro";
 import {
   aboutMe,
@@ -138,7 +140,7 @@ const colors = Object.fromEntries(tracks.map((track) => [track.id, [track.color,
               <li>
                 <a href={`/projects/${project.slug}/`}>
                   <span class="ss-entry-meta">{project.date}</span>
-                  <span class="ss-entry-title">{"name" in project ? project.name : project.title}</span>
+                  <span class="ss-entry-title">{project.title}</span>
                   <span class="ss-entry-line">{project.about}</span>
                 </a>
               </li>
@@ -185,15 +187,49 @@ const colors = Object.fromEntries(tracks.map((track) => [track.id, [track.color,
       </section>
 
       <section class="ss-section" id="songs" data-section="songs" aria-labelledby="songs-title" tabindex="-1">
-        <h2 id="songs-title">top 5 songs</h2>
+        <h2 id="songs-title">favorite songs</h2>
         <ol class="ss-songs">
           {
             favorites.map((favorite) => (
               <li>
-                <a href={favorite.url}>{favorite.song}</a>
-                <span class="ss-entry-meta">
-                  {favorite.producer} · {favorite.vocal}
-                </span>
+                <a href={favorite.url} target="_blank" rel="noopener">
+                  {/* its YouTube thumbnail in two tones, made by scripts/song-thumbs.py */}
+                  <span class="ss-song-pic">
+                    <img
+                      class="ss-song-thumb"
+                      src={`/songs/${new URL(favorite.url).searchParams.get("v")}.png`}
+                      alt=""
+                      width="320"
+                      height="180"
+                      loading="lazy"
+                      draggable="false"
+                    />
+                    <span class="ss-song-badge" aria-hidden="true">▶</span>
+                  </span>
+                  <span class="ss-song-text">
+                    {/* each word kept whole, so "Self-Riser" never splits at its hyphen */}
+                    <span class="ss-song-title">
+                      {favorite.song.split(" ").map((word, i) => (
+                        <>
+                          {i > 0 && " "}
+                          <span class="ss-whole">{word}</span>
+                        </>
+                      ))}
+                    </span>
+                    <span class="ss-entry-meta">
+                      <span class="ss-whole">{favorite.producer} ·</span>
+                      {favorite.vocal.split(", ").map((name, i, names) => (
+                        <>
+                          {" "}
+                          <span class="ss-whole">{i < names.length - 1 ? `${name},` : name}</span>
+                        </>
+                      ))}
+                    </span>
+                  </span>
+                  <span class="ss-song-watch" aria-hidden="true">
+                    <span class="ss-song-play">▶</span> watch
+                  </span>
+                </a>
               </li>
             ))
           }
@@ -202,7 +238,18 @@ const colors = Object.fromEntries(tracks.map((track) => [track.id, [track.color,
 
       <section class="ss-section" id="likes" data-section="likes" aria-labelledby="likes-title" tabindex="-1">
         <h2 id="likes-title">things i like</h2>
-        <ul class="ss-likes">{likes.map((like) => <li>{like}</li>)}</ul>
+        <ul class="ss-likes">
+          {
+            likes.map((like) => (
+              <li>
+                <span class="ss-like-pic">
+                  <PixelArt rows={icons[like.icon]} />
+                </span>
+                <span class="ss-like-name">{like.name}</span>
+              </li>
+            ))
+          }
+        </ul>
       </section>
 
       <section class="ss-section" id="contact" data-section="contact" aria-labelledby="contact-title" tabindex="-1">
@@ -214,7 +261,7 @@ const colors = Object.fromEntries(tracks.map((track) => [track.id, [track.color,
           </li>
           <li>
             <span class="ss-entry-meta">github</span>
-            <a href={contact.github}>sodapines</a>
+            <a href={contact.github} target="_blank" rel="noopener">sodapines</a>
           </li>
         </ul>
       </section>

@@ -1,6 +1,7 @@
 ---
 import { getCollection } from "astro:content";
 import PageShell from "../../components/PageShell.astro";
+import { sections } from "../../data/site";
 import { dotDate } from "../../utils";
 
 const posts = await getCollection("blog");
@@ -19,7 +20,7 @@ function preview(body = "") {
   <header class="page-intro">
     <p class="page-label">{posts.length} posts</p>
     <h1>Blog</h1>
-    <p class="page-blurb">Longer notes, updates, and things I'm thinking through.</p>
+    <p class="page-blurb">{sections.find((section) => section.id === "blog")!.blurb}</p>
   </header>
 
   <div class="page-card">
