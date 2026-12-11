@@ -496,8 +496,11 @@ html.ss-live .ss-stage {
   width: min(560px, 42cqw);
 }
 
+/* it's a button, really: pressing and holding it shouldn't select its words */
 .ss-stage-art {
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .ss-jacket {
@@ -534,6 +537,12 @@ html.ss-ready .ss-jacket {
 
 html:not(.ss-open) .ss-stage-art:hover .ss-jacket {
   transform: rotate(-1deg) translateY(-4px);
+}
+
+/* pressed: it sinks in a little, then opens on release */
+html:not(.ss-open) .ss-stage-art:active .ss-jacket {
+  transform: rotate(-1.5deg) scale(0.97);
+  transition-duration: 0.12s;
 }
 
 .ss-number {
@@ -634,6 +643,13 @@ html.ss-ready .ss-wheel li {
 
 html.ss-ready .ss-wheel li.jump {
   transition: none;
+}
+
+/* spinning fast (select.ts): the rows keep up instead of trailing behind */
+html.ss-fast.ss-ready .ss-wheel li:not(.jump),
+html.ss-fast .ss-wheel li a,
+html.ss-fast .ss-wheel li img {
+  transition-duration: 0.12s;
 }
 
 html.ss-live .ss-wheel li:hover {

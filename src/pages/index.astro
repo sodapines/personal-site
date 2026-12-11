@@ -65,7 +65,7 @@ const colors = Object.fromEntries(tracks.map((track) => [track.id, [track.color,
     <!-- the selected track, big; it mirrors the list, so screen readers skip it -->
     <div class="ss-stage">
       <div class="ss-stage-art" aria-hidden="true">
-        <img class="ss-jacket" src={first.jacket} alt="" width="440" height="440" />
+        <img class="ss-jacket" src={first.jacket} alt="" width="440" height="440" draggable="false" />
         <p class="ss-number">{first.number}</p>
         <p class="ss-title">{first.title}</p>
         <p class="ss-kana" lang="ja">{first.kana}</p>
@@ -81,8 +81,8 @@ const colors = Object.fromEntries(tracks.map((track) => [track.id, [track.color,
         {
           tracks.map((track) => (
             <li data-id={track.id} style={`--row-color:${track.color};--row-deep:${track.deep}`}>
-              <a href={`#${track.id}`}>
-                <img src={track.jacket} alt="" width="440" height="440" />
+              <a href={`#${track.id}`} draggable="false">
+                <img src={track.jacket} alt="" width="440" height="440" draggable="false" />
                 <span class="ss-row-text">
                   <span class="ss-row-title">
                     <span class="ss-row-number">{track.number}</span> {track.title}
@@ -95,8 +95,8 @@ const colors = Object.fromEntries(tracks.map((track) => [track.id, [track.color,
         }
         <!-- the secret last track: hidden until you scroll down through the whole list -->
         <li class="ss-island locked" data-id={secret.id} style={`--row-color:${secret.color};--row-deep:${secret.deep}`}>
-          <a href="/island/" aria-label={`${String(tracks.length + 1).padStart(2, "0")}, a secret`}>
-            <img src="/jackets/island.png" alt="" width="440" height="440" />
+          <a href="/island/" aria-label={`${String(tracks.length + 1).padStart(2, "0")}, a secret`} draggable="false">
+            <img src="/jackets/island.png" alt="" width="440" height="440" draggable="false" />
             <span class="ss-row-text" aria-hidden="true">
               <span class="ss-row-title"><span class="ss-row-number">{String(tracks.length + 1).padStart(2, "0")}</span> {secret.title}</span>
             </span>

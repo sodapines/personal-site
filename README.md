@@ -31,6 +31,7 @@ The filename becomes the URL, so `my-post.md` lives at `/blog/my-post/`.
 - `src/pages/index.astro` - the home page, a song-select screen. Every section is plain HTML here
 - `src/scripts/select.ts` and `src/styles/select.css` - the home page's list, opening a section, and its look
 - `src/scripts/drift.ts` - the faint dots drifting up behind the home page
+- `src/scripts/motion.ts` - the small animator the home page's moves run on (see below)
 - `public/jackets/` - the track covers, one for each thing on the island; `public/jackets/turn/` - the same things turning, as animated PNGs
 - `src/pages/island.astro` - the old floating pine island, now a secret at `/island/`
 - `src/scripts/grove.ts` - the island itself (three.js under one spotlight, then dithered to two tones with ink outlines)
@@ -65,6 +66,11 @@ cover stays still and the dots don't drift.
 Picking a track flies its little cover out of the list into the big one, and opening it unfolds the card
 out of its row. The rows sit on a curve (the `radius` in `layout()` in `select.ts`), and a dotted glow in the
 track's color sits behind the cover (`.ss-glow` in `select.css`).
+
+These moves run on `motion.ts`, which sets inline styles once a frame, rather than on `element.animate()` or
+CSS transitions. Browsers can run those on their graphics side, and on some machines that side starts a new
+animation a frame before it paints the layout change that came with it: opening a track flashed the cover at
+the glide's starting scale for one frame. Keep new moves on `motion.ts` too.
 
 On big windows the whole song select is laid out at laptop size and scaled up by `--k` (1 to 1.6) to fill the
 window, so sizes in `select.css` use `cqw`/`cqh` (the scaled box) rather than `vw`/`vh`.

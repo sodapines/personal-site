@@ -631,15 +631,19 @@ const builders: Record<SectionId, () => THREE.Group> = {
   contact: mailbox,
 };
 
-// where each thing sits: [angle around the island, distance from the middle, facing]
+// where each thing sits: [angle around the island, distance from the middle, facing].
+// seen from the first view (the camera starts at angle -0.35), they're spaced evenly round
+// the pine: the pine at the back in the middle, the mailbox and notebook behind on either
+// side, the signpost and bottle at the sides, the radio and noticeboard at the front.
+// each one faces mostly outward, since picking it up swings the camera round to that side
 const spots: Record<SectionId, [number, number, number]> = {
-  about: [-2.7, 1.5, 0],
-  projects: [-1.55, 3.2, 0.5],
-  blog: [1.6, 3.1, -0.4],
-  updates: [0.05, 3.5, -0.3],
-  songs: [-0.5, 3.0, -0.2],
-  likes: [0.6, 3.0, 0],
-  contact: [2.5, 3.1, -0.9],
+  about: [2.79, 1.1, 0],
+  contact: [-2.75, 3.0, 0.7],
+  blog: [2.05, 3.0, -0.7],
+  projects: [-1.8, 3.4, 0.45],
+  likes: [1.1, 3.4, -0.45],
+  songs: [-0.85, 3.3, 0.15],
+  updates: [0.15, 3.3, -0.15],
 };
 
 // ---------------------------------------------------------------- the post pass
@@ -1446,7 +1450,7 @@ export function startGrove(sections: readonly Section[]) {
 
     // show about 15 units of island top to bottom, or enough to fit it across on a phone
     const aspect = width / height;
-    const halfHeight = Math.max(6.3, 5.3 / aspect);
+    const halfHeight = Math.max(6.3, 5.9 / aspect);
     Object.assign(camera, { left: -halfHeight * aspect, right: halfHeight * aspect, top: halfHeight, bottom: -halfHeight });
     camera.updateProjectionMatrix();
     framePanel();

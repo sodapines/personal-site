@@ -6,6 +6,7 @@
 
 import { secret, sections, type SectionId } from "../data/site";
 import { startDrift } from "./drift";
+import { bezier, mix, run, type Run } from "./motion";
 import { setSound, sfx, soundOn, unlock } from "./sound";
 
 const TITLE = document.title;
@@ -114,48 +115,74 @@ export function startSelect() {
     stage.watermark.textContent = "watermark" in track ? track.watermark : track.kana;
   }
 
-  const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+  // the page's curves: a soft landing, a plain ease-out, and the card's slower start
+  const EASE = bezier(0.2, 0.8, 0.2, 1);
+  const EASE_OUT = bezier(0, 0, 0.58, 1);
+  const UNFOLD = bezier(0.55, 0, 0.2, 1);
   const moving = () => !still.matches && !narrow.matches;
   // the song select is scaled up on big screens; this turns screen pixels into its own
   const scale = () => page.getBoundingClientRect().width / page.offsetWidth || 1;
+
+  // stepping through quickly (a fast spin, or a held arrow key): the rows hurry along and
+  // the big cover just swaps in place, instead of flying in for every track it passes
+  const FAST = 200;
+  let lastSelect = 0;
+  let slowDown = 0;
 
   function select(index: number, quiet = false) {
     const next = (index + count) % count;
     if (next === selected && !quiet) return;
     // where the new track's little cover is right now, before the list moves
     const from = links[next].querySelector("img")!.getBoundingClientRect();
+    const now = performance.now();
+    const fast = !quiet && now - lastSelect < FAST;
+    if (!quiet) lastSelect = now;
+    root.classList.toggle("ss-fast", fast);
+    clearTimeout(slowDown);
+    if (fast) slowDown = window.setTimeout(() => root.classList.remove("ss-fast"), FAST + 60);
     selected = next;
     paint(selected);
     layout();
     if (quiet) return;
     sfx.tick();
-    if (moving() && !opened) fly(from);
+    if (!moving() || opened) return;
+    if (fast) swap();
+    else fly(from);
   }
 
-  // the big cover grows out of the little one in the list, and the words fade up under it
-  let flight: Animation[] = [];
+  // a quick, quiet change of cover for when the list is spinning fast
+  function swap() {
+    flight.forEach((move) => move.cancel());
+    flight = [run(stage.jacket, (e) => ({ opacity: String(mix(0.75, 1, e)) }), { duration: 140, easing: EASE_OUT })];
+  }
+
+  // the big cover comes in from the direction of the little one in the list (starting partway
+  // there, so it never sits on top of the list), and the words fade up under it
+  let flight: Run[] = [];
   function fly(from: DOMRect) {
     // a quick spin starts a new flight before the last one lands: measure from where it ends
-    flight.forEach((animation) => animation.cancel());
+    flight.forEach((move) => move.cancel());
     const k = scale();
     const to = stage.jacket.getBoundingClientRect();
     const size = stage.jacket.offsetWidth * k;
-    const dx = (from.left + from.width / 2 - (to.left + to.width / 2)) / k;
-    const dy = (from.top + from.height / 2 - (to.top + to.height / 2)) / k;
+    const PART = 0.45;
+    const dx = ((from.left + from.width / 2 - (to.left + to.width / 2)) / k) * PART;
+    const dy = ((from.top + from.height / 2 - (to.top + to.height / 2)) / k) * PART;
+    const grow = 1 - (1 - from.width / size) * PART;
     flight = [
-      stage.jacket.animate(
-        [
-          { transform: `translate(${dx}px, ${dy}px) scale(${from.width / size})`, opacity: 0.85 },
-          { transform: "rotate(-2deg)", opacity: 1 },
-        ],
-        { duration: 360, easing: EASE },
+      run(
+        stage.jacket,
+        (e) => ({
+          transform: `translate(${mix(dx, 0, e)}px, ${mix(dy, 0, e)}px) scale(${mix(grow, 1, e)}) rotate(${mix(-1, -2, e)}deg)`,
+          opacity: String(mix(0.3, 1, e)),
+        }),
+        { duration: 340, easing: EASE },
       ),
       ...[stage.number, stage.title, stage.kana, stage.blurb].map((part, i) =>
-        part.animate([{ transform: "translateY(8px)", opacity: 0 }, { transform: "none", opacity: 1 }], {
+        run(part, (e) => ({ transform: `translateY(${mix(8, 0, e)}px)`, opacity: String(e) }), {
           duration: 260,
           delay: 60 + i * 30,
           easing: EASE,
-          fill: "backwards",
         }),
       ),
     ];
@@ -163,78 +190,86 @@ export function startSelect() {
 
   // opening and closing change the left side's layout (a smaller cover, a narrower column,
   // the back button). everything there glides from where it was to where it ends up, together
-  let morphs: Animation[] = [];
+  let morphs: Run[] = [];
   function morph(change: () => void) {
     if (!moving()) {
       change();
       return;
     }
-    [...morphs, ...flight].forEach((animation) => animation.cancel());
+    [...morphs, ...flight].forEach((move) => move.cancel());
     const k = scale();
     const parts = [stage.jacket, stage.number, stage.title, stage.kana, stage.blurb];
     const before = parts.map((part) => part.getBoundingClientRect());
     const titleSize = parseFloat(getComputedStyle(stage.title).fontSize);
     const hadBack = stage.back.offsetParent !== null;
+    // the stage's own transitions wait until the glide is over
     root.classList.add("ss-morphing");
     change();
     const after = parts.map((part) => part.getBoundingClientRect());
-    const options = { duration: 480, easing: EASE };
-    morphs = parts.map((part, i) => {
+    const glide = { duration: 480, easing: EASE };
+    const runs = parts.map((part, i) => {
       const [a, b] = [before[i], after[i]];
       if (part === stage.jacket) {
         const dx = (a.left + a.width / 2 - (b.left + b.width / 2)) / k;
         const dy = (a.top + a.height / 2 - (b.top + b.height / 2)) / k;
-        return part.animate(
-          [{ transform: `translate(${dx}px, ${dy}px) scale(${a.width / b.width}) rotate(-2deg)` }, { transform: "rotate(-2deg)" }],
-          options,
+        const grow = a.width / b.width;
+        return run(
+          part,
+          (e) => ({ transform: `translate(${mix(dx, 0, e)}px, ${mix(dy, 0, e)}px) scale(${mix(grow, 1, e)}) rotate(-2deg)` }),
+          glide,
         );
       }
       // the title changes size too; the rest only move
       const grow = part === stage.title ? titleSize / parseFloat(getComputedStyle(stage.title).fontSize) : 1;
-      const from = `translate(${(a.left - b.left) / k}px, ${(a.top - b.top) / k}px) scale(${grow})`;
-      return part.animate(
-        [
-          { transformOrigin: "0 0", transform: from },
-          { transformOrigin: "0 0", transform: "none" },
-        ],
-        options,
+      const [dx, dy] = [(a.left - b.left) / k, (a.top - b.top) / k];
+      return run(
+        part,
+        (e) => ({
+          "transform-origin": "0 0",
+          transform: `translate(${mix(dx, 0, e)}px, ${mix(dy, 0, e)}px) scale(${mix(grow, 1, e)})`,
+        }),
+        glide,
       );
     });
     if (!hadBack && stage.back.offsetParent !== null) {
-      morphs.push(
-        stage.back.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], {
+      runs.push(
+        run(stage.back, (e) => ({ opacity: String(e), transform: `translateY(${mix(10, 0, e)}px)` }), {
           duration: 320,
           delay: 200,
           easing: EASE,
-          fill: "backwards",
         }),
       );
     }
-    // the new sizes are in place; let the stage's own transitions back on for next time
-    requestAnimationFrame(() => root.classList.remove("ss-morphing"));
+    morphs = runs;
+    Promise.all(runs.map((move) => move.done)).then(() => {
+      if (morphs === runs) root.classList.remove("ss-morphing");
+    });
   }
 
   // opening a track: its card unfolds out of the row that was clicked or picked
   function unfold(from: DOMRect, id: SectionId) {
     const k = scale();
     root.classList.add("ss-unfolding");
-    const top = from.top / k - card.offsetTop;
-    const left = from.left / k - card.offsetLeft;
-    const right = card.offsetLeft + card.offsetWidth - from.right / k;
-    const bottom = card.offsetTop + card.offsetHeight - from.bottom / k;
-    const inset = [top, right, bottom, left].map((side) => `${Math.max(0, side).toFixed(1)}px`).join(" ");
-    card
-      .animate([{ clipPath: `inset(${inset} round 14px)` }, { clipPath: "inset(0 round 18px)" }], {
-        duration: 460,
-        easing: "cubic-bezier(0.55, 0, 0.2, 1)",
-      })
-      .finished.finally(() => root.classList.remove("ss-unfolding"));
-    page.querySelector(`.ss-section[data-section="${id}"]`)?.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], {
-      duration: 300,
-      delay: 160,
-      easing: EASE,
-      fill: "backwards",
-    });
+    // where the row sits inside the card, side by side, in the song select's own pixels
+    const box = card.getBoundingClientRect();
+    const sides = [from.top - box.top, box.right - from.right, box.bottom - from.bottom, from.left - box.left].map((side) =>
+      Math.max(0, side / k),
+    );
+    run(
+      card,
+      (e) => ({
+        "clip-path": `inset(${sides.map((side) => `${mix(side, 0, e).toFixed(1)}px`).join(" ")} round ${mix(14, 18, e)}px)`,
+      }),
+      { duration: 460, easing: UNFOLD },
+    ).done.then(() => root.classList.remove("ss-unfolding"));
+    const section = page.querySelector<HTMLElement>(`.ss-section[data-section="${id}"]`);
+    if (section) {
+      run(section, (e) => ({ opacity: String(e), transform: `translateY(${mix(10, 0, e)}px)` }), {
+        duration: 300,
+        delay: 160,
+        easing: EASE,
+      });
+    }
   }
 
   // ---------------------------------------------------------------- the secret track
@@ -265,12 +300,14 @@ export function startSelect() {
     select(ISLAND, true);
     sfx.secret();
     if (!still.matches) {
-      stage.art.animate(
-        [
-          { transform: "scale(0.9) rotate(-4deg)", opacity: 0, filter: "brightness(2)" },
-          { transform: "none", opacity: 1, filter: "none" },
-        ],
-        { duration: 520, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+      run(
+        stage.art,
+        (e) => ({
+          transform: `scale(${mix(0.9, 1, e)}) rotate(${mix(-4, 0, e)}deg)`,
+          opacity: String(e),
+          filter: `brightness(${mix(2, 1, e)})`,
+        }),
+        { duration: 520, easing: EASE },
       );
     }
   }
@@ -438,6 +475,10 @@ export function startSelect() {
     layout();
   };
   window.addEventListener("resize", fit);
+  // the list's spacing comes from its height. Safari can start this script before the
+  // stylesheet arrives, when the list is still the long plain one, so lay it out again
+  // whenever its size changes, not just when the window does
+  new ResizeObserver(() => layout()).observe(wheel);
   const fromLink = location.hash.slice(1) as SectionId;
   const start = Math.max(0, sections.findIndex((section) => section.id === fromLink));
   select(start, true);
