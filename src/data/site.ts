@@ -115,6 +115,7 @@ export type Project = (typeof projects)[number];
 // the updates log: what changed on the site and in the projects, newest first.
 // date is "YYYY-MM-DD", or "YYYY-MM" when the day doesn't matter
 export const updates = [
+  { date: "2026-12-21", text: "Redesigned the Vocal Synthesis Collaboration Network! It reads like a research notebook now, every chart got redrawn, and there's a friendly mode that explains it all in simpler words." },
   { date: "2026-12-10", text: "New home page! It's a song select now, with a cover for each section. The old island's still around somewhere, if you can find it." },
   { date: "2026-12-09", text: "Moved to sdp.moe! VOCALOIDLE lives at voca.sdp.moe now, and Rho Syzygy at rho.sdp.moe." },
   { date: "2026-11-28", text: "The home page turned into a little floating pine island, and every project got its own page." },
