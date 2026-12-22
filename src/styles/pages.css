@@ -413,6 +413,10 @@ body.inner ::selection {
   color: var(--deep);
 }
 
+.project-part + .project-part {
+  margin-top: 44px;
+}
+
 .project-shot {
   margin: 0;
 }

@@ -79,42 +79,32 @@ export const projects = [
     credit: "Data from VocaDB, licensed under CC BY 4.0.",
   },
   {
-    slug: "39charts",
-    title: "39charts",
-    tagline: "view-count charts for VOCALOID songs",
-    url: "https://voca.sdp.moe/39charts/?src=nnd",
-    linkLabel: "see the charts",
-    image: "/projects/39charts.png",
-    date: "Jun 2026 – now",
-    about:
-      "Daily view counts for 6,000+ songs on YouTube, Niconico, and bilibili, saved every day, with a page for each song and a way to compare them across sites.",
-    stack: "HTML, CSS, JavaScript, Cloudflare Workers",
-    overview:
-      "VOCALOID, Synthesizer V, and UTAU songs ranked by their real view counts on Niconico, YouTube, and bilibili. It saves the numbers every day, so you can watch songs grow over time.",
-    highlights: [
-      "6,000+ songs, ranked by Niconico, YouTube, bilibili, or all three added up",
-      "Filter by vocalist, producer, year, language, song type, or synth, then save your view or send someone the link",
-      "A page for every song, plus a tool for comparing songs across platforms",
-      "Views for what's trending, what's new, milestones, years, producers, and vocalists",
-    ],
-  },
-  {
     slug: "vocaloidle",
-    title: "VOCALOIDLE",
-    tagline: "daily VOCALOID games",
+    title: "VOCALOIDLE + 39charts",
+    tagline: "daily VOCALOID games and view-count charts",
     url: "https://voca.sdp.moe/",
     linkLabel: "play today's puzzles",
     image: "/projects/vocaloidle.png",
     date: "May 2026 – now",
     about:
-      "Eight daily VOCALOID games (Heardle, Grid, Higher/Lower, Timeline, Connections, Cover Reveal, Chain, Mikudle). 20,000+ people have stopped by since June 2026.",
+      "Eight daily VOCALOID games, plus 39charts, which tracks daily view counts for 6,000+ songs on YouTube, Niconico, and bilibili. 20,000+ people have stopped by since June 2026.",
     stack: "HTML, CSS, JavaScript, Cloudflare Workers, R2, KV",
     overview:
-      "New puzzles every midnight, made from thousands of songs. Basically Wordle, but for VOCALOID fans.",
+      "Two halves of one site. VOCALOIDLE has new puzzles every midnight, basically Wordle but for VOCALOID fans. 39charts ranks VOCALOID, Synthesizer V, and UTAU songs by their real view counts, and saves the numbers every day so you can watch songs grow over time.",
+    // the other half gets its own screenshot and button under the main ones
+    also: {
+      title: "39charts",
+      url: "https://voca.sdp.moe/39charts/?src=nnd",
+      linkLabel: "see the charts",
+      image: "/projects/39charts.png",
+    },
     highlights: [
       "Eight games every day: Heardle, Grid, Higher/Lower, Timeline, Connections, Cover Reveal, Chain, and Mikudle",
-      "20,000+ visitors since June 2026",
       "Easier settings, plus Unlimited and Practice modes for most games, if one a day isn't enough",
+      "Charts for 6,000+ songs, ranked by Niconico, YouTube, bilibili, or all three added up",
+      "Filter the charts by vocalist, producer, year, language, song type, or synth, then save your view or send someone the link",
+      "A page for every song, a tool for comparing songs across platforms, and views for what's trending, what's new, and milestones",
+      "20,000+ visitors since June 2026",
       "Song info comes from VocaDB, and the audio's served from Cloudflare R2",
     ],
   },
